@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>手写的从前 · 圣诞相册工作室</title>
+<style>{{style}}</style></head><body>
+<div id="boot" role="status"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 0Q35 29 63 32Q35 35 32 64Q29 35 0 32Q29 29 32 0Z"/></svg>正在布置照片树</div>
+<canvas id="scene" aria-label="圣诞树与照片随音乐播放"></canvas>
+<video id="motion" muted playsinline disablepictureinpicture aria-hidden="true" preload="auto"></video>
+<header><div class="brand"><svg class="logo" viewBox="0 0 34 34"><path d="M17 0l1.5 5L23 6.5 18.5 8 17 13l-1.5-5L11 6.5 15.5 5Z M12 11L7 17l5-.7-9 9 11-2-5 6h16l-5-6 11 2-9-9 5 .7-5-6M17 29v4"/></svg>圣诞照片树<small id="editionBadge">短版</small></div>
+<div class="opts"><div id="angle" aria-label="镜头版本"><button id="albumOn" aria-pressed="true" title="用多场景运镜从头播放">多场景</button><button id="albumOff" aria-pressed="false" title="用相册运镜从头播放">相册版</button></div><button class="thin" id="backHome" title="回到首页" aria-label="回到首页"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>首页</span></button><button class="thin" id="musicBtn"><span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="musicLabel">开启音乐</span></button><button class="thin" id="photos"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>照片设置</button><button id="movie" class="thin" aria-label="导出视频" title="导出视频"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>导出视频</span></button><button id="fullscreen"  aria-label="切换全屏" title="切换全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
+<div id="cover"><div class="en">Merry Christmas</div><h1>手写的从前</h1>
+<div class="duration" role="group" aria-label="选择旋律时长">
+ <button id="shortFilm" aria-pressed="true">短版 <span>00:40</span></button>
+ <button id="longFilm" aria-pressed="false">加长版 <span>01:23</span></button>
+</div>
+
+<div class="group"><button id="go" class="primary"><svg viewBox="0 0 24 24"><path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z"/></svg>播放旋律</button><button id="quality" aria-pressed="true" title="切换到精细实时绘制"><svg viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M12 15l5-6M5 13h1m6-8v2M7 8l1 1m10 4h1"/><circle cx="12" cy="15" r="1.4"/></svg><span id="qualityText">流畅优先</span></button>
+</div></div>
+<div id="treeHint"><span>拖动转树 · 轻点或拉出照片</span><i></i><button id="turn" aria-pressed="false"><svg id="turnIcon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="2.6"/></svg><span id="turnText">暂停旋转</span></button><i></i><div id="treeTools">
+   <button id="prevSet" aria-label="上一组照片">‹</button>
+   <button id="treeLess" aria-label="拉远">−</button>
+   <button id="homeTree">复位</button>
+   <button id="treeMore" aria-label="拉近">＋</button>
+   <span id="setCount" aria-live="polite"></span><button id="nextSet" aria-label="下一组照片">›</button>
+  </div></div>
+<div id="dock"><footer><span id="phase">圣诞相册工作室</span><div id="marks"></div>
+<div class="pick">
+<button id="words" aria-label="歌词显示方式" aria-pressed="true" title="切换随镜歌词、完整歌词和关闭歌词">随镜</button>
+<span class="loopTitle">循环</span><button id="loopFirst" aria-pressed="false" title="循环开头至等爱情回来">等待</button>
+<button id="loopFuture" aria-pressed="false" title="循环而我到你的未来">而我</button>
+<button id="loopBtn" aria-pressed="false" title="从快切到人物定格，反复试听">高潮</button>
+<button id="rate" title="切换原速和四分之三速" aria-pressed="false">1×</button><button id="sync" title="打开画面同步微调"><svg viewBox="0 0 24 24"><path d="M3 7h6m5 0h7M3 17h11m5 0h2"/><circle cx="11" cy="7" r="2.4"/><circle cx="16" cy="17" r="2.4"/></svg>同步</button>
+</div></footer>
+<div id="adjust" hidden><span>画面微调</span><button id="advance" title="让画面更早出现">提前</button><output id="msec">0 ms</output><button id="delay" title="让画面更晚出现">延后</button><button id="zero">归零</button><button aria-label="关闭微调" id="syncClose">×</button></div>
+<div class="sub"><button id="play" aria-label="播放"></button><span id="time">00:00.00</span><div id="rail"><canvas id="bars"></canvas><input id="seek" type="range" min="0" max="39.86" step="0.01" value="0" aria-label="定位播放时间"></div><span id="end">00:39.86</span><button id="sound" aria-label="静音"></button></div></div>
+<dialog id="finder" aria-label="查看照片">
+ <div id="treeSurface" aria-label="左右滑动换照片，轻点放回树上"></div>
+ <div class="treeHead">
+  <button id="leaveTree"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>返回</button>
+  <span id="treeCount" aria-live="polite"></span>
+  <button id="treeSlide">自动轮播</button>
+ </div>
+ <div class="treeBottom">
+  <span id="treeTips">拖动转树 · 滚轮缩放 · 轻点或拉出相纸</span>
+  <div id="picTools">
+   <button id="prevPic" aria-label="上一张">‹</button>
+   <button id="treeMode" title="切换顺序和随机播放">顺序</button><button id="putBack">放回树上</button>
+   <button id="nextPic" aria-label="下一张">›</button>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="settings" aria-labelledby="setHead">
+ <div class="setTop"><div><h2 id="setHead">照片设置</h2><small id="setHint">仅在本机处理，刷新后恢复示例</small></div><button id="close" aria-label="关闭">×</button></div>
+ <div class="setTabs"><button id="memoryTab" aria-pressed="true">回忆照片 <span id="totalPhotos">22</span></button><button id="storyTab" aria-pressed="false">人像、信件和音效</button></div>
+ <div id="memoryPane">
+  <div class="photoActions"><button id="albumPick" class="thin">选择照片</button><button class="linkBtn" id="replaceAll" hidden>更换整组</button>
+   <select id="order" aria-label="照片顺序"><option value="seq">按顺序</option><option value="shuffle">随机播放</option></select>
+  </div>
+  <div id="albumStatus">拖动照片调整顺序，也可以选中后指定位置</div>
+  <div id="photoGrid" aria-label="照片列表"></div>
+  <div id="inspect">
+   <div class="indexBar">
+    <span id="selName"></span>
+    <div><button id="prevPos" aria-label="前移一位" title="前移一位">‹</button>
+    <label>移到第 <input type="number" inputmode="numeric" id="position" value="1" min="1" step="1" aria-label="照片位置"> 张</label>
+    <button id="nextPos" aria-label="后移一位" title="后移一位">›</button></div>
+   </div>
+   <div class="inspectTools">
+    <button id="editPhoto"><svg viewBox="0 0 24 24"><path d="M5 2v15a2 2 0 0 0 2 2h15M2 5h15a2 2 0 0 1 2 2v15M9 15 22 2"/></svg>编辑</button>
+    <button id="swapPhoto"><svg viewBox="0 0 24 24"><path d="M3 8h17m-5-5 5 5-5 5M21 16H4m5-5-5 5 5 5"/></svg>替换</button>
+    <button id="deletePhoto"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>移除</button>
+    <button id="undoChanges" disabled><svg viewBox="0 0 24 24"><path d="M3 10h10a7 7 0 0 1 7 7v2M9 4l-6 6 6 6"/></svg>撤销</button>
+   </div>
+  </div>
+ </div>
+ <div id="storyPane" hidden>
+  <div class="cameoBox">
+   <canvas id="heroPreview" width="288" height="288"></canvas>
+   <div><h3>压轴人像</h3><small id="heroStatus">推荐使用已抠好的透明 PNG</small>
+    <div class="photoActions"><button id="heroPick" class="thin">选择人像</button><button id="editHero" class="linkBtn">编辑</button><button id="clearHero" class="linkBtn">还原</button></div>
+   </div>
+  </div>
+  <h3>桌上的信</h3>
+  <div class="noteText"><label>信上的称呼<input id="recipient" type="text" maxlength="12" placeholder="亲爱的你"></label><label>表白内容<input id="greeting" type="text" maxlength="18" placeholder="我喜欢你"></label></div>
+  <p>在多场景版唱到「青春属于表白」时出现。</p>
+  <label id="sfxRow"><input type="checkbox" checked id="sfx"><span>场景音效 · 折纸、掠风、快滴答<span id="ambientFx" hidden>、雨声、快门</span></span></label>
+ </div>
+ <div id="msg" role="status"></div>
+ <div class="studioBottom"><button id="reset" class="linkBtn">恢复示例</button>
+ <button id="toMovie" class="thin">导出视频</button><button id="done" class="primary">完成</button></div>
+ <input type="file" multiple accept="image/*" id="album" hidden>
+ <input type="file" accept="image/*" id="hero" hidden>
+ <input type="file" accept="image/*" id="onePhoto" hidden>
+</dialog>
+
+<dialog id="movieBox" aria-labelledby="movieTitle">
+ <div class="setTop"><div><h2 id="movieTitle">导出视频</h2><small id="exportDesc"></small></div><button id="quitMovie" aria-label="关闭导出">×</button></div>
+ <div id="movieInputs">
+  <div class="exrow"><label for="shape">画面方向</label><select id="shape"><option value="land">横屏　16 ∶ 9</option><option value="port">竖屏　9 ∶ 16</option></select></div>
+  <div class="exrow"><label for="resolution">画质</label><select id="resolution"><option value="720">高清　720p</option><option value="1080" selected>全高清　1080p</option></select></div>
+  <div class="exrow"><label for="fps">帧率</label><select id="fps"><option value="30">30 帧 / 秒</option><option value="60">60 帧 / 秒</option></select></div>
+  <div class="exrow"><label for="renderMode">导出模式</label><select id="renderMode" aria-describedby="renderHelp"><option value="fast" selected>快速</option><option value="fine">精细</option></select></div>
+  <p id="renderHelp" style="margin-bottom:0;color:#f5d69c">快速模式简化光影和运动模糊，保留所选分辨率与帧率。</p>
+  <p id="fileHelp">按原速生成，包含音乐、入场和片尾，保留照片、歌词与信件。试听的静音、慢速和循环不会写入视频。</p>
+ </div>
+ <div id="jobView" hidden>
+  <canvas id="jobFrame" width="480" height="270"></canvas>
+  <div class="progressLine"><span id="actionName"></span><b id="percent" aria-live="polite">0%</b></div>
+  <progress max="1" value="0" id="jobProgress"></progress>
+ </div>
+ <p id="jobNote" role="status"></p>
+ <div class="studioBottom"><button id="cancelMovie" class="linkBtn">返回</button><button class="primary" id="beginMovie">开始导出</button><a id="saveMovie" class="primary" hidden>保存视频</a></div>
+</dialog>
+
+<div id="notice" hidden></div><audio id="ambient" loop preload="auto" src="data:audio/mpeg;base64,{{assets/ambient.mp3}}"></audio>
+<audio id="track" preload="auto" src="data:audio/mp4;base64,{{assets/track.m4a}}"></audio>
+<audio id="dry" preload="none" src="data:audio/mp4;base64,{{assets/dry.m4a}}"></audio>
+
+<audio id="longTrack" preload="none" src="data:audio/mp4;base64,{{assets/longTrack.m4a}}"></audio>
+<audio id="longDry" preload="none" src="data:audio/mp4;base64,{{assets/longDry.m4a}}"></audio>
+<img hidden id="source-streetPhoto" src="data:image/webp;base64,{{assets/source-streetPhoto.webp}}" alt="">
+<img hidden id="source-pinePhoto" src="data:image/webp;base64,{{assets/source-pinePhoto.webp}}" alt="">
+<img hidden id="source-portraitPhoto" src="data:image/webp;base64,{{assets/source-portraitPhoto.webp}}" alt="">
+<img hidden id="source-fir" src="data:image/webp;base64,{{assets/source-fir.webp}}" alt="">
+<img hidden id="source-fixtures" src="data:image/webp;base64,{{assets/source-fixtures.webp}}" alt="">
+<img hidden id="source-reelA" src="data:image/webp;base64,{{assets/source-reelA.webp}}" alt="">
+<img hidden id="source-reelB" src="data:image/webp;base64,{{assets/source-reelB.webp}}" alt="">
+<img hidden id="source-shore" src="data:image/webp;base64,{{assets/source-shore.webp}}" alt="">
+<img hidden id="source-desk" src="data:image/webp;base64,{{assets/source-desk.webp}}" alt="">
+<img hidden id="source-bike" src="data:image/webp;base64,{{assets/source-bike.webp}}" alt="">
+<img hidden id="source-path" src="data:image/webp;base64,{{assets/source-path.webp}}" alt="">
+<img hidden id="source-park" src="data:image/webp;base64,{{assets/source-park.webp}}" alt="">
+<img hidden id="source-candy" src="data:image/webp;base64,{{assets/source-candy.webp}}" alt="">
+<img hidden id="source-creek" src="data:image/webp;base64,{{assets/source-creek.webp}}" alt="">
+<img hidden id="source-rain" src="data:image/webp;base64,{{assets/source-rain.webp}}" alt="">
+<img hidden id="source-air0" src="data:image/webp;base64,{{assets/baked-air0.webp}}" alt="">
+<img hidden id="source-air1" src="data:image/webp;base64,{{assets/baked-air1.webp}}" alt="">
+<img hidden id="source-air2" src="data:image/webp;base64,{{assets/baked-air2.webp}}" alt="">
+<img hidden id="source-desk0" src="data:image/webp;base64,{{assets/baked-desk0.webp}}" alt="">
+<img hidden id="source-desk1" src="data:image/webp;base64,{{assets/baked-desk1.webp}}" alt="">
+<img hidden id="source-desk2" src="data:image/webp;base64,{{assets/baked-desk2.webp}}" alt="">
+<img hidden id="source-desk3" src="data:image/webp;base64,{{assets/baked-desk3.webp}}" alt="">
+<img hidden id="source-paper" src="data:image/webp;base64,{{assets/baked-paper.webp}}" alt="">
+<img hidden id="source-trim0" src="data:image/webp;base64,{{assets/baked-trim0.webp}}" alt="">
+<img hidden id="source-trim1" src="data:image/webp;base64,{{assets/baked-trim1.webp}}" alt="">
+<img hidden id="source-trim2" src="data:image/webp;base64,{{assets/baked-trim2.webp}}" alt="">
+<img hidden id="source-trim3" src="data:image/webp;base64,{{assets/baked-trim3.webp}}" alt="">
+<img hidden id="source-trim4" src="data:image/webp;base64,{{assets/baked-trim4.webp}}" alt="">
+<img hidden id="source-book" src="data:image/webp;base64,{{assets/baked-book.webp}}" alt="">
+<img hidden id="source-cloud" src="data:image/webp;base64,{{assets/baked-cloud.webp}}" alt="">
+<img hidden id="source-camera" src="data:image/webp;base64,{{assets/source-camera.webp}}" alt="">
+<img hidden id="source-dragon" src="data:image/webp;base64,{{assets/source-dragon.webp}}" alt="">
+<img hidden id="source-folio" src="data:image/webp;base64,{{assets/source-folio.webp}}" alt="">
+<script type="module">{{code}}</script></body></html>
