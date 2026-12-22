@@ -513,20 +513,36 @@ function snowPaper(c,t){
  const unit=Math.min(w,h),stamp=t-27.72,protect=smooth(30.111,30.225,t);
  const clear=(x,y)=>1-protect*bell(x,.537*w,.29*unit)*bell(y,.39*h,.29*h);
  const push=smooth(29.96,30.49,t),snow=1-smooth(30.164,30.554,t);
- for(let i=0;i<(offline&&!fastExport?223:106);i++){
-  const [a,b,z,r]=dust[i];
-  const travel=(.118+z*.357)*stamp*unit;
-  const x=((a-travel/w+push*(.534+z*.795)+10)%1)*w;
-  const y=((b+travel/h-push*.23*r+10)%1)*h;
-  const size=unit*(.001+.0049*r*r)*(1+.58*push);
-  glow(c,i%7?valleyArt.flake:ice,x,y,size*(i%7?1.14:2.311),(.43+.51*r)*snow*clear(x,y),1.14)
+ // Accelerate the flurry toward the downbeat. Distance is integrated in
+ // song seconds, so dropped frames and 30/60 fps exports keep identical paths.
+ const elapsed=Math.max(0,stamp),flight=h*(elapsed+.102*elapsed*elapsed);
+ const wind=Math.min(h,w*1.28),squall=.017*sin(5.3*stamp)+.012*sin(9.1*stamp);
+ const wrap=v=>v-Math.floor(v);
+ const fine=offline&&!fastExport;
+ const count=fine?346:214;
+ c.save();c.lineCap='round';
+ for(let i=0;i<count;i++){
+  const [a,b,z,r]=dust[i],speed=.39+.64*z;
+  const dx=wind*(.72*speed*flight/h+squall*z+.023*sin(stamp*3+i));
+  const x=(wrap(a-dx/(1.12*w)+push*(.54+z*.81))*1.12-.06)*w;
+  const y=(wrap(b+speed*flight/(1.12*h)-push*.23*r)*1.12-.06)*h;
+  const size=unit*(.0014+.0047*r*r+.002*z*z)*(1+.48*push);
+  const alpha=(.46+.51*r)*snow*clear(x,y);
+  if(z>.55&&i%3===0&&push<.45){
+   const tail=(.005+.012*r)*h*speed;
+   c.globalAlpha=alpha*.53;c.strokeStyle='#f6fbff';c.lineWidth=Math.max(.65,size*.51);
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+.72*tail*wind/h,y-tail);c.stroke()
+  }
+  glow(c,i%7?valleyArt.flake:ice,x,y,size*(i%7?1.22:2.28),alpha,1.22)
  }
- // A few distinctly cut, six-point flakes have a slower independent drift.
- for(let i=0;i<14;i++){
-  const [a,b,z,r]=sparkles[79+i],speed=.108+.183*z;
-  const x=((a*1.13-speed*unit*stamp/w+push*(.837+z*.764)+12)%1.2-.10)*w;
-  const y=((b*1.13+speed*unit*stamp/h-push*.203*r+12)%1.2-.1)*h;
-  const size=unit*(.015+.036*r),angle=i*2.4+stamp*(.39+z)+push*2.34;
+ c.restore();
+ // Closer crystals cross the frame faster, with just a hint of turbulence.
+ for(let i=0;i<(fine?27:21);i++){
+  const [a,b,z,r]=sparkles[79+i],speed=.46+.46*z;
+  const dx=wind*(.68*speed*flight/h+.018*sin(4.3*stamp+i)+squall);
+  const x=(wrap(a-dx/(1.22*w)+push*(.72+z*.65))*1.22-.11)*w;
+  const y=(wrap(b+speed*flight/(1.22*h)-push*.17*r)*1.22-.11)*h;
+  const size=unit*(.012+.024*r+.012*z),angle=i*2.4+stamp*(1.1+z*1.6)+push*2.34;
   const opacity=snow*clear(x,y)**4;
   glow(c,ice,x,y,size*2.32,opacity*.77);
   frostLight.crystal(c,x,y,size,angle,opacity*(.63+.35*z));

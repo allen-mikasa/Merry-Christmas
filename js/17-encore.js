@@ -834,7 +834,7 @@ const preview=(()=>{
  const ids=new WeakMap();let serial=0,latest=null;
  function id(object){if(!ids.has(object))ids.set(object,++serial);return ids.get(object)}
  function signature(){
-  return JSON.stringify([extended,useAlbum,id(album),id(hero),id(plan),lyricStyle,offset,$('recipient').value,$('greeting').value])
+  return JSON.stringify([treePaint.key,extended,useAlbum,id(album),id(hero),id(plan),lyricStyle,offset,$('recipient').value,$('greeting').value])
  }
  function remember(blob,shape,settings){
   const url=URL.createObjectURL(blob);

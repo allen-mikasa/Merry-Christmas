@@ -352,3 +352,54 @@ body:not(.viewing) #scene:active{cursor:grabbing}
 @media(max-width:359px){
  #treeHint>span,#treeHint>i:first-of-type{display:none}
 }
+
+/* Tree palette shares the tree's canvas. Keep all controls clear of the branches. */
+#paintTree{padding:0 7px;border-radius:21px}
+#paintTree i{width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 1px #fff0cdad,0 0 9px #ffdf955c;background:var(--fir)}
+#paintTree.painted i,#pickColor{background:conic-gradient(#ff99bd,#be8af4,#709eff,#53ccba,#ffdc74,#ff99bd)}
+.painting header,.painting #cover,.painting #treeHint{visibility:hidden!important;pointer-events:none;opacity:0}
+.painting #treeHint button,.painting #cover button{pointer-events:none}
+body.brushing #scene,body.brushing #scene:active{cursor:crosshair}
+#treePalette{position:absolute;top:50%;left:7vw;transform:translateY(-50%);width:min(345px,39vw);padding:22px 25px 19px;border:1px solid #dfedff35;border-radius:23px;background:linear-gradient(145deg,#10273bf7,#081322f7);box-shadow:0 20px 62px #02091755}
+#treePalette>div{display:flex;align-items:center;justify-content:space-between}
+#treePalette button{font-size:14px;height:36px;color:#fce9c8;border-radius:20px}
+#treePalette button:hover{background:#ffffff12}
+#treePalette button:disabled{opacity:.37;cursor:default}
+#treePalette h2{font:normal 22px SimSun,'Songti SC',serif;letter-spacing:.09em;margin:0}
+#treePalette #paintExit{font:23px Arial;width:33px;height:33px;color:#bbc9d0}
+.toneMode{background:#010c1973;padding:3px;border-radius:22px;margin:16px 0 18px}
+#treePalette .toneMode button{flex:1;color:#c2d6df}
+#treePalette .toneMode button[aria-pressed=true]{background:#ffebc3;color:#14212c;font-weight:600}
+#treePalette #paintTones button,#pickColor{position:relative;border-radius:50%;width:clamp(25px,3.3vw,30px);height:auto;aspect-ratio:1;box-shadow:inset 0 2px 3px #fff4;cursor:pointer}
+#treePalette #paintTones button{background:var(--ink-tone)}
+#treePalette #paintTones [aria-pressed=true],#pickColor.chosen,#pickColor:focus-within{outline:1.6px solid #fff5d5;outline-offset:3px}
+#pickColor{display:grid;place-items:center;color:#122033;font-size:17px;font-weight:bold}
+#paintColor{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:none}
+#pickColor span{pointer-events:none}
+.toneRotate{margin:13px 0;color:#c2d5df;font-size:13px}
+#treePalette .toneRotate button{font:24px Georgia;width:31px}
+.toneFooter{border-top:1px solid var(--edge);padding-top:13px;gap:14px}
+#treePalette #paintDone{padding:0 20px;background:#ffdea3;color:#112134;margin-left:auto;font-weight:600}
+@media(max-width:900px){#treePalette{left:4vw;padding:15px}.toneRotate{font-size:12px}#treePalette .toneRotate button{width:24px}}
+@media(max-height:510px) and (orientation:landscape){#treePalette{width:min(45vw,340px);left:3vw;padding:10px 14px}.toneMode,.toneRotate{margin:7px 0}.toneFooter{padding-top:6px}#treePalette button{font-size:12px;height:29px}#treePalette h2{font-size:17px}}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #treePalette{top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,360px);padding:10px 17px;border-radius:18px}
+ #treePalette .toneHeader{display:none}
+ #treePalette .toneMode{margin:0 0 12px}
+ #treePalette button{height:30px;font-size:13px}
+ #treePalette .toneRotate{margin:4px 0;font-size:12px}
+ #treePalette #paintTones button,#pickColor{width:min(7vw,29px)}
+ #treePalette .toneFooter{padding-top:7px}
+ #treePalette #paintExit{display:none}
+}
+@media(max-width:670px){#treeHint{gap:5px}#treeHint>span,#treeHint>i:nth-of-type(2){display:none}#treeHint #paintTree{padding:0 3px}}
+@media(max-width:425px){#treeHint.sets #turnText{display:none}#treeHint.sets>i{display:none}#treeHint.sets #treeTools button{min-width:27px;padding:0 3px}#treeHint.sets #turn{padding:0 3px}}
+
+#mobileCancel{display:none}
+@media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5){#mobileCancel{display:inline-flex}#treePalette .toneFooter{gap:12px}}
+
+@media(min-width:360px) and (max-width:670px) and (min-height:700px){
+ #treeHint:not(.sets) > span:first-of-type{display:block;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:#d2dfe6}
+ #treeHint:not(.sets)>span::before{content:none}
+}
+@media(max-width:580px){#treeHint.sets #treeTools{gap:1px}}

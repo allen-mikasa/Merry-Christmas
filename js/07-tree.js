@@ -1,3 +1,150 @@
+// Paint individual boughs in tree space. Only needle textures are tinted, once
+// per colour. Snow, ribbons, ornaments and photo paper retain their own light.
+const treePaint=(()=>{
+ const green='#509979',colors=[['粉色','#ff91bb'],['蓝色','#68b8ff'],['绿色',green],['红色','#fa5559'],['紫色','#bd94ff'],['黄色','#ffcf54']];
+ const panel=$('treePalette'),tool=$('paintTree'),picker=$('paintColor'),storageKey='christmas.pine.v1';
+ const history=[],swatches=[],inks=new Map(),originals=new WeakMap();
+ let baseColor=green,ink=green,marks={},brush=false,savePoint,stroke,rotation;
+ const valid=s=>typeof s==='string'&&/^#[a-f0-9]{6}$/.test(s);
+ const state=()=>JSON.stringify([baseColor,marks]);
+ function restore(data){
+  const [base,strokes]=JSON.parse(data);
+  if(valid(base)&&strokes&&typeof strokes==='object'&&Object.keys(strokes).length<=250&&
+    Object.entries(strokes).every(([key,v])=>/^(tip|[0-9]{1,3})$/.test(key)&&valid(v))){
+   baseColor=base;marks=strokes
+  }
+ }
+ if(!offline)try{const stored=localStorage.getItem(storageKey);if(stored)restore(stored)}catch{}
+ function remap(image,hex){
+  if(hex===green)return image;
+  let cache=inks.get(hex);
+  if(!cache){cache=new WeakMap();inks.set(hex,cache)}
+  if(cache.has(image))return cache.get(image);
+  let src=originals.get(image);
+  if(!src){src=image.getContext('2d').getImageData(0,0,image.width,image.height).data;originals.set(image,src)}
+  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+  const g=canvas.getContext('2d'),pixels=g.createImageData(canvas.width,canvas.height),out=pixels.data;
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  const lut=new Uint8ClampedArray(768);
+  for(let j=0;j<256;j++){
+   const exposure=Math.min(1,(j/134)**1.26),light=clamp((j-102)/153)**1.3;
+   for(let k=0;k<3;k++)lut[j*3+k]=mix(rgb[k]*exposure,255,light)
+  }
+  for(let i=0;i<src.length;i+=4){
+   if(!src[i+3])continue;
+   const j=((src[i]*54+src[i+1]*183+src[i+2]*19)>>8)*3;
+   out[i]=lut[j];out[i+1]=lut[j+1];out[i+2]=lut[j+2];out[i+3]=src[i+3]
+  }
+  g.putImageData(pixels,0,0);cache.set(image,canvas);return canvas
+ }
+ function clean(){
+  const used=new Set([baseColor,...Object.values(marks)]);
+  for(const key of inks.keys())if(!used.has(key))inks.delete(key)
+ }
+ function redraw(){lastUi=-4;deck.reset()}
+ function refresh(){
+  const swatch=brush?ink:baseColor;
+  for(const [el,value] of swatches)el.setAttribute('aria-pressed',String(value===swatch));
+  const custom=!swatches.some(([,value])=>value===swatch);
+  $('pickColor').classList.toggle('chosen',custom);picker.value=swatch;
+  $('wholeTree').setAttribute('aria-pressed',String(!brush));$('paintBrush').setAttribute('aria-pressed',String(brush));
+  $('paintUndo').disabled=!history.length;
+  $('paintHint').textContent=brush?'在枝叶上涂色，拖动空白处转树':'选颜色染整棵树，拖动预览各面';
+  document.body.classList.toggle('brushing',brush&&!panel.hidden);
+  tool.style.setProperty('--fir',baseColor);
+  tool.classList.toggle('painted',Object.keys(marks).length>0);
+  clean();redraw()
+ }
+ function record(previous){
+  if(previous!==state()){history.push(previous);if(history.length>25)history.shift()}
+ }
+ function choose(hex){
+  if(!valid(hex))return;
+  ink=hex;
+  if(!brush){
+   const before=state();baseColor=hex;marks={};record(before)
+  }
+  refresh()
+ }
+ function finish(cancel){
+  if(panel.hidden)return;
+  if(cancel){restore(savePoint);deck.rotate(rotation)}
+  else try{localStorage.setItem(storageKey,state())}catch{}
+  stroke=null;panel.hidden=true;brush=false;history.length=0;
+  document.body.classList.remove('painting');tool.setAttribute('aria-expanded','false');
+  refresh();tool.focus({preventScroll:true})
+ }
+ function open(){
+  if(started||goingHome||exporting)return;
+  explore.reset();savePoint=state();rotation=deck.yaw;brush=false;ink=baseColor;history.length=0;
+  screenCanvas.classList.remove('overcard');panel.hidden=false;
+  document.body.classList.add('painting');tool.setAttribute('aria-expanded','true');
+  refresh();$('wholeTree').focus({preventScroll:true})
+ }
+ for(const [label,col] of colors){
+  const el=document.createElement('button');el.title=label;el.setAttribute('aria-label',label);
+  el.style.setProperty('--ink-tone',col);el.onclick=()=>choose(col);
+  swatches.push([el,col]);$('paintTones').insertBefore(el,$('pickColor'))
+ }
+ picker.onchange=()=>choose(picker.value);
+ tool.onclick=open;
+ $('paintBrush').onclick=()=>{brush=true;refresh()};
+ $('wholeTree').onclick=()=>{brush=false;refresh()};
+ $('paintUndo').onclick=()=>{if(history.length){restore(history.pop());refresh()}};
+ $('paintReset').onclick=()=>{const before=state();marks={};ink=baseColor=green;record(before);refresh()};
+ $('paintExit').onclick=$('mobileCancel').onclick=()=>finish(true);$('paintDone').onclick=()=>finish(false);
+ for(const [id,dir] of [['turnLeft',-1],['turnRight',1]])$(id).onclick=()=>{deck.rotate(deck.yaw+dir*pi/5);redraw()};
+ document.addEventListener('keydown',e=>{
+  if(panel.hidden)return;
+  if(e.key==='Escape'){e.preventDefault();finish(true)}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('paintUndo').click()}
+ },true);
+ function dab(x,y,cam){
+  const {H,x:cx,y:top}=cam,R=Math.max(13,H*.049);
+  let hit=false;
+  if(Math.hypot(x-cx,y-top-H*.079)<R){if(ink===baseColor)delete marks.tip;else marks.tip=ink;hit=true}
+  for(const b of firCrown.branches){
+   if(b.z<-.13)continue;
+   const px=x-cx,py=y-top-H*b.q;
+   const ex=b.rx*.92,ey=b.ry*.88;
+   const u=clamp((px*ex+py*ey)/(ex*ex+ey*ey+1),.24,1);
+   if(Math.hypot(px-u*ex,py-u*ey)<R){
+    if(ink===baseColor)delete marks[b.id];else marks[b.id]=ink;
+    hit=true
+   }
+  }
+  if(hit)redraw();return hit
+ }
+ function down(e,cam){
+  if(panel.hidden)return false;
+  if(stroke)return true;
+  screenCanvas.setPointerCapture(e.pointerId);
+  const x=e.clientX,y=e.clientY,before=state();
+  stroke={x,y,start:x,id:e.pointerId,yaw:deck.yaw,before,painting:brush&&dab(x,y,cam)};return true
+ }
+ function move(e,cam){
+  if(panel.hidden)return false;
+  if(!stroke||e.pointerId!==stroke.id)return true;
+  const x=e.clientX,y=e.clientY;
+  if(stroke.painting){
+   const n=Math.max(1,Math.ceil(Math.hypot(x-stroke.x,y-stroke.y)/Math.max(10,cam.H*.04)));
+   for(let i=1;i<=n;i++)dab(mix(stroke.x,x,i/n),mix(stroke.y,y,i/n),cam)
+  }else{deck.rotate(stroke.yaw+(x-stroke.start)/Math.max(54,cam.H*.28));redraw()}
+  stroke.x=x;stroke.y=y;return true
+ }
+ function up(e){
+  if(panel.hidden)return false;
+  if(stroke?.id===e.pointerId){record(stroke.before);stroke=null;refresh()}
+  return true
+ }
+ tool.style.setProperty('--fir',baseColor);tool.classList.toggle('painted',Object.keys(marks).length>0);
+ return {down,move,up,get open(){return !panel.hidden},get brushing(){return brush&&!panel.hidden},
+  get key(){return state()},get base(){return baseColor},
+  tint(image,id){return remap(image,marks[id]||baseColor)},
+  shade(hex,factor){return 'rgb('+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*factor)).join(',')+')'}
+ }
+})();
+
 const pineArt=plates.fir, slots=[];
 [3,4,5,6,7].forEach((n,row)=>{
  for(let j=0;j<n;j++)slots.push({row,q:.235+.163*row+(j%2?.022:0),a:[.18,-.65,.63,-.44,.53][row]+j*TAU/n,j})
@@ -22,6 +169,8 @@ const firCrown=(()=>{
   }
   rings.unshift(ring)
  }
+ const branches=rings.flat();
+ branches.forEach((b,i)=>b.id=i);
  let textures;
  function prepare(){
   // The photograph is measured in an 800 by 1200 reference frame.
@@ -84,7 +233,11 @@ const firCrown=(()=>{
   // The inner crown closes gaps between tiers. Its scalloped edge follows
   // the projected branch bases, without a static image behind the tips.
   const shade=c.createLinearGradient(-H*.28,0,H*.34,0);
-  shade.addColorStop(0,'#0d261f');shade.addColorStop(.45,'#051510');shade.addColorStop(1,'#112a20');
+  if(treePaint.base==='#509979'){
+   shade.addColorStop(0,'#0d261f');shade.addColorStop(.45,'#051510');shade.addColorStop(1,'#112a20')
+  }else{
+   shade.addColorStop(0,treePaint.shade(treePaint.base,.21));shade.addColorStop(.45,treePaint.shade(treePaint.base,.095));shade.addColorStop(1,treePaint.shade(treePaint.base,.24))
+  }
   c.fillStyle=shade;c.beginPath();c.moveTo(0,H*.068);
   for(let side=-1;side<2;side+=2){
    for(let j=0;j<rings.length;j++){
@@ -94,7 +247,7 @@ const firCrown=(()=>{
    if(side<0)c.lineTo(0,H*.948)
   }
   c.closePath();c.fill();
-  c.drawImage(art.tip,-H*.024,H*.009,H*.048,H*.113);
+  c.drawImage(treePaint.tint(art.tip,'tip'),-H*.024,H*.009,H*.048,H*.113);
   for(const band of rings){
    // The flanking boughs foreshorten and expose their forward-facing tips.
    for(const b of band){
@@ -104,7 +257,7 @@ const firCrown=(()=>{
     const height=H*(.037+.25*L)*b.sag;
     const vis=smooth(-.81,-.16,depth)*b.ambient;
     if(A>.106){
-     const branch=art.sides[b.side];
+     const branch=treePaint.tint(art.sides[b.side],b.id);
      const span=reach*.975;
      c.globalAlpha=clamp(vis*smooth(.106,.59,A));
      if(b.dx<0)c.scale(-1,1);
@@ -115,7 +268,7 @@ const firCrown=(()=>{
     const width=H*(.019+L*(.192+.293*depth)+.031*smooth(.06,.56,b.q))*b.sag;
     const xx=b.rx*.731,yy=top+b.ry*.818;
     c.globalAlpha=clamp(vis*smooth(.01,.65,depth));
-    c.drawImage(art.ends[b.end],xx-width*.5,yy-height*.436,width,height);
+    c.drawImage(treePaint.tint(art.ends[b.end],b.id),xx-width*.5,yy-height*.436,width,height);
     if(b.ornament&&depth>.146){
      const bow=b.ornament===2,u=H*(bow?.048:.029)*(.83+.2*depth);
      const px=b.rx*.915,py=yy+height*(bow?.034:.435);
@@ -128,12 +281,13 @@ const firCrown=(()=>{
   c.restore()
  }
  function cover(c,b,h,t){
+  const tint=img=>treePaint.tint(img,-1);
   const tex=textures??(textures=prepare());
-  c.drawImage(tex.sides[1],-b*.15,t,b*.83,h*.561);
-  c.scale(-1,1);c.drawImage(tex.sides[0],-b*.185,t+.087*h,b*.889,h*.532);c.scale(-1,1);
-  c.drawImage(tex.ends[0],-b*.413,t+.058*h,b*.913,h*.617)
+  c.drawImage(tint(tex.sides[1]),-b*.15,t,b*.83,h*.561);
+  c.scale(-1,1);c.drawImage(tint(tex.sides[0]),-b*.185,t+.087*h,b*.889,h*.532);c.scale(-1,1);
+  c.drawImage(tint(tex.ends[0]),-b*.413,t+.058*h,b*.913,h*.617)
  }
- return {render,cover}
+ return {render,cover,branches}
 })();
 function treeAngle(t){
  if(offline)return .154*t-.09;
@@ -230,6 +384,7 @@ const explore=(()=>{
   const {H,x,y}=camera(),yaw=deck.yaw,ix=group*25;
   C.drawImage(sky,0,0,w,h);
   winterTree(x,y,H,t,-yaw,tilt);
+  if(treePaint.brushing){deck.register([]);fall(t,false);fall(t,true);return}
   deck.register(onTwigs(x,y,H,t,yaw,tilt,ix,true,drag,peek,omit));
   fall(t,false);
   const pin=treePin(x,y,H,t,n()-ix),ar=img(ix).width/img(ix).height;
@@ -253,9 +408,9 @@ const explore=(()=>{
  // Never let the time spent reading a photo advance its branch or twinkle.
  function home(ms){
   if(lastN!==n())refresh();
-  const frozen=pointers.size>0||now()<pausedAt;
+  const frozen=treePaint.open||pointers.size>0||now()<pausedAt;
   if(frozen)deck.reset();else deck.tick(ms);
-  if(!dirty&&!deck.playing&&lastUi>=0)return;
+  if(!dirty&&(!deck.playing||treePaint.open)&&lastUi>=0)return;
   treeClock+=frameTime?clamp((ms-frameTime)*.001,0,.048):ms*.001;
   frameTime=ms;dirty=false;paint(treeClock)
  }
@@ -352,12 +507,14 @@ const explore=(()=>{
  function span(){let [a,b]=pointers.values();return [Math.hypot(a.x-b.x,a.y-b.y),(a.x+b.x)/2,(a.y+b.y)/2]}
  screenCanvas.onpointerdown=e=>{
   if(started||goingHome||exporting||e.button!==0)return;
+  if(treePaint.open){treePaint.down(e,camera());return}
   const {clientX:x,clientY:y,pointerId:id}=e;
   screenCanvas.setPointerCapture(id);pointers.set(id,{x,y});dirty=true;
   if(pointers.size>1){pinch=[span()[0],zoom];origin=drag=null;return}
   origin={x,y,card:deck.hit(e),tilt,yaw:deck.yaw,shift,pan}
  };
  screenCanvas.onpointermove=e=>{
+  if(treePaint.open){treePaint.move(e,camera());return}
   if(started||goingHome||exporting)return;
   const {clientX:x,clientY:y,pointerId:id}=e;
   if(!pointers.has(id)){
@@ -380,6 +537,7 @@ const explore=(()=>{
  };
  screenCanvas.onpointerleave=()=>{peek=-1;dirty=true;screenCanvas.classList.remove('overcard')};
  screenCanvas.onpointerup=e=>{
+  if(treePaint.up(e))return;
   if(!pointers.delete(e.pointerId))return;
   dirty=true;pausedAt=now()+.62;if(pointers.size<2)pinch=null;
   if(!origin)return;
@@ -393,9 +551,9 @@ const explore=(()=>{
   }
   origin=drag=null;peek=-1
  };
- screenCanvas.onpointercancel=e=>{pointers.delete(e.pointerId);origin=drag=pinch=null;dirty=true};
+ screenCanvas.onpointercancel=e=>{if(treePaint.up(e))return;pointers.delete(e.pointerId);origin=drag=pinch=null;dirty=true};
  screenCanvas.onwheel=e=>{
-  if(started||goingHome||exporting||e.ctrlKey)return;
+  if(treePaint.open||started||goingHome||exporting||e.ctrlKey)return;
   e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.001),e.clientX,e.clientY)
  };
  surfaceTouch.onpointerdown=e=>{if(!closing){surfaceTouch.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY}}};
@@ -433,7 +591,7 @@ const explore=(()=>{
   if(t>-.72){launch=null;return}
   C.globalAlpha=1-smooth(-lead,-.72,t);C.drawImage(launch,0,0,w,h);C.globalAlpha=1
  }
- refresh();return {draw,home,open,startTake,bridge,get active(){return !!pointers.size||dirty}}
+ refresh();return {draw,home,open,reset,startTake,bridge,get active(){return !!pointers.size||dirty}}
 })();
 function cinematicTap(e){
  if(!started||song.ended)return;

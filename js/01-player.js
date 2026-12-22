@@ -182,7 +182,7 @@ function nudge(ms){offset=clamp(Math.round(ms),-500,500)/1000;$('msec').textCont
 $('advance').onclick=()=>nudge(offset*1000-20);$('delay').onclick=()=>nudge(offset*1000+20);$('zero').onclick=()=>nudge(0);
 
 phases.forEach(([t,label])=>{const el=document.createElement('button');el.textContent=label;el.title=toSec(t)+' · '+label;el.onclick=()=>playFrom(t);$('marks').append(el)});
-document.addEventListener('keydown',e=>{if(goingHome||exporting||$('movieBox').open||$('finder').open||$('settings').open||e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+document.addEventListener('keydown',e=>{if(treePaint.open||goingHome||exporting||$('movieBox').open||$('finder').open||$('settings').open||e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
  if(!started){
   if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();deck.play()}
   if(e.key==='Enter'&&!e.target.closest('button'))explore.open(0);return
