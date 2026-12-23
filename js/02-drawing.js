@@ -113,10 +113,32 @@ function makeEdges(pic){
  }
  return edge
 }
+// Measure in the local plane of the prop, before camera and paper transforms.
+// Canvas imports already include any intentional edits from the crop tool.
+function printFit(pic,maxW,maxH){
+ const iw=pic.naturalWidth||pic.width,ih=pic.naturalHeight||pic.height;
+ const k=Math.max(0,Math.min(maxW/iw,maxH/ih));
+ return {w:iw*k,h:ih*k}
+}
+function drawPrintFit(c,pic,x,y,W,H,mat='#f8eedc'){
+ const box=printFit(pic,W,H);
+ const left=x+(W-box.w)*.5,top=y+(H-box.h)*.5;
+ if(mat!==null&&(box.w<W-.01||box.h<H-.01)){
+  c.save();c.fillStyle=mat;c.fillRect(x,y,W,H);c.restore()
+ }
+ if(box.w>0&&box.h>0)c.drawImage(pic,left,top,box.w,box.h);
+ return {x:left,y:top,...box}
+}
+// All tree poses, hits, pins and transitions use the same outside dimensions.
+function paperBorder(ratio){return Math.min(.036,.065/ratio)}
+function paperHeight(ratio){
+ const rim=paperBorder(ratio);
+ return (1-2*rim)/ratio+3.45*rim
+}
 function paper(pic,x,y,width,angle,opacity,detail=false,foreshorten=1){
  if(opacity<=.01)return;
  const c=ctx;c.save();c.translate(x,y);c.rotate(angle);c.scale(foreshorten,1);
- const border=width*.036,iw=width-border*2,ih=iw*pic.height/pic.width,ht=ih+border*3.45;
+ const border=width*paperBorder(pic.width/pic.height),iw=width-border*2,ih=iw*pic.height/pic.width,ht=ih+border*3.45;
  c.globalAlpha=clamp(opacity);c.fillStyle='#fff1d5';
  if(detail&&(!offline||fastExport)){
   c.fillStyle='#160f103b';c.fillRect(-width*.503,-ht*.482,width*1.01,ht*1.016);
@@ -238,14 +260,19 @@ function streak(t,x,y,span,life,tilt=0,light=gold){
 function sheet(i,x,y,size,rot,alpha=1,pan=0,sx=1){
  if(alpha<.004||size<1)return;
  const pic=img(i),c=C;const ratio=pic.width/pic.height;
- const fw=Math.min(size,size*ratio*1.125),fh=fw/ratio,b=clamp(fw*.028,size*.016,size*.032);
+ // Let the camera move the complete print instead of enlarging its contents.
+ const custom=album!==examples;
+ const span=custom?size*(1+.31*pan):size;
+ const fw=Math.min(span,span*ratio*1.125),fh=fw/ratio;
+ const b=custom?Math.min(fw*.055,fh*.055,Math.max(span*.016,fw*.028)):clamp(fw*.028,size*.016,size*.032);
  const left=-fw*.5,top=-fh*.5;
  c.save();c.translate(x,y);c.rotate(rot);c.scale(sx,1);
  c.globalAlpha=clamp(alpha);c.fillStyle='#fff6df';c.shadowColor='#01070db8';c.shadowOffsetY=size*.026;c.shadowBlur=offline&&!fastExport?clamp(size*.046,3,45):0;
  c.fillRect(left-b,top-b,fw+b*2,fh+b*3.23);
  c.shadowBlur=0;c.shadowOffsetY=0;c.shadowColor='transparent';
  const offset=Math.max(0,pan*.5);
- c.drawImage(pic,pic.width*offset,pic.height*offset,pic.width*(1-pan),pic.height*(1-pan),left,top,fw,fh);
+ if(custom)c.drawImage(pic,left,top,fw,fh);
+ else c.drawImage(pic,pic.width*offset,pic.height*offset,pic.width*(1-pan),pic.height*(1-pan),left,top,fw,fh);
  c.strokeStyle='#3722064a';c.lineWidth=.9;c.strokeRect(left,top,fw,fh);
  c.restore()
 }

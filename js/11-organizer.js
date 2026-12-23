@@ -22,11 +22,15 @@ const studio=(()=>{
   order.value=prev.sequence;plan=prev.route.slice();$('recipient').value=prev.name;$('greeting').value=prev.message;
   updateSequence(false);renderAll();status.textContent='已撤销上一步'
  }
- function preview(canvas,img,contain){
+ function preview(canvas,img,heroSlot){
   const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
   g.clearRect(0,0,w,h);
-  const ratio=(contain?Math.min:Math.max)(w/img.width,h/img.height);
-  const a=img.width*ratio,b=img.height*ratio;g.drawImage(img,(w-a)/2,(h-b)/2,a,b)
+  if(heroSlot){drawPrintFit(g,img,0,0,w,h,null);return}
+  // Leave the source untouched. A small archival print sits on the grid tile.
+  const {w:iw,h:ih}=printFit(img,w-14,h-15);
+  const x=(w-iw)*.5,y=(h-ih)*.5-1;
+  g.fillStyle='#fff3db';g.fillRect(x-3,y-3,iw+6,ih+8);
+  g.drawImage(img,x,y,iw,ih)
  }
  function choose(i,scroll=true){
   selected=clamp(i,0,photos.length-1);

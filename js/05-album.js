@@ -163,6 +163,13 @@ const albumShot=(()=>{
  const decor=Array.from({length:5},(_,i)=>plates['trim'+i]);
  let surface=null,ratio=1,cached,oldKey='';
  const W=7264,H=3920;
+ // Both versions of the album and the flying print use the very same mount.
+ // On narrow strips, shrink the corners and tape along with the border.
+ function mount(pic){
+  const {w:ww,h:hh}=printFit(pic,862,680);
+  const trim=clamp(Math.min(ww,hh)/290,.09,1);
+  return {ww,hh,fw:ww+50*trim,fh:hh+64*trim,trim}
+ }
  function create(){
   const thumb=!offline&&Math.min(innerWidth,innerHeight)<624;
   ratio=offline?(fastExport?.73:1):thumb?.418:.553;
@@ -185,20 +192,21 @@ const albumShot=(()=>{
   if(!offline||fastExport){
    c.drawImage(plates.book,0,0,W,H);
    for(let k=0;k<15;k++){
-    const [x,y,angle]=pos[k],pic=img(k),ww=Math.min(862,680*pic.width/pic.height),hh=ww*pic.height/pic.width;
-    const a=-ww*.5-25,b=-hh*.5-32,fw=ww+50,fh=hh+64;
+    const [x,y,angle]=pos[k],pic=img(k),{ww,hh,fw,fh,trim}=mount(pic);
+    const a=-fw*.5,b=-fh*.5;
     c.save();c.translate(x,y);c.rotate(angle);
     rect(a-1,b+8,fw+9,fh+10,'#0004');rect(a+2,b+4,fw+3,fh+5,'#0005');
     rect(a,b,fw,fh,ramp(a,b,-a,-b,'#f6eed5','#fff7df','#ebd7b9'));
-    c.drawImage(pic,a+25,b+24,ww,hh);rectline(a+25,b+24,ww,hh,'#30180066',2);
+    const ix=a+25*trim,iy=b+24*trim;
+    c.drawImage(pic,ix,iy,ww,hh);rectline(ix,iy,ww,hh,'#30180066',2*trim);
     for(const i of [-1,1])for(const j of [-1,1]){
-     c.save();c.scale(i,j);c.translate(fw*.5,fh*.5);
+     c.save();c.scale(i,j);c.translate(fw*.5,fh*.5);c.scale(trim,trim);
      c.fillStyle=ramp(-45,-11,3,10,'#91693a','#fbe3a6','#966330');
      c.beginPath();c.moveTo(12,12);c.lineTo(-66,12);c.lineTo(12,-66);c.closePath();c.fill();
      stroke([-42,6,6,-42],'#715933',1.4);c.restore()
     }
     if(k%3!==2){
-     c.translate((k%2?-.115:.135)*fw,b+2);c.rotate(.071*sin(k*5.63)-.1);
+     c.translate((k%2?-.115:.135)*fw,b+2*trim);c.scale(trim,trim);c.rotate(.071*sin(k*5.63)-.1);
      rect(-104,-24,208,49,k%3?'#e1cda6d9':'#a3312fef');
      if(k%3===0)for(let j=-100;j<90;j+=21)stroke([j,-24,j+22,24],'#f7cf9e88',6)
     }
@@ -250,8 +258,8 @@ const albumShot=(()=>{
    c.shadowColor='rgba(0,5,10,'+shadow+')';c.shadowBlur=16;c.shadowOffsetY=9;c.shadowOffsetX=3;
    c.drawImage(decor[i],-size/2,-size/2,size,size);c.restore()
   }
-  function tape(x,y,a,n){
-   c.save();c.translate(x,y);c.rotate(a);
+  function tape(x,y,a,n,trim){
+   c.save();c.translate(x,y);c.rotate(a);c.scale(trim,trim);
    const color=['#a3312fef','#e1cda6d9','#28534bf0'][n];
    c.beginPath();c.moveTo(-104,-25);c.lineTo(104,-25);
    for(let j=0;j<16;j++)c.lineTo(104-R(8),j*3.3-25);
@@ -262,23 +270,23 @@ const albumShot=(()=>{
    c.globalAlpha=.43;rect(-104,-25,208,50,pat);c.restore()
   }
   function mounted(k){
-   const [x,y,a]=pos[k],pic=img(k),asp=pic.width/pic.height;
-   const ww=Math.min(862,680*asp),hh=ww/asp,fw=ww+50,fh=hh+64;
+   const [x,y,a]=pos[k],pic=img(k),{ww,hh,fw,fh,trim}=mount(pic);
    c.save();c.translate(x,y);c.rotate(a);
    const u=-fw*.5,v=-fh*.5;
    c.shadowColor='#02090ce0';c.shadowBlur=21*ratio;c.shadowOffsetY=11*ratio;c.shadowOffsetX=4*ratio;
    rect(u,v,fw,fh,'#f8e7c6');c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetX=c.shadowOffsetY=0;
    rect(u,v,fw,fh,ramp(u,v,-u,-v,'#f5ebd5','#fff8e6','#eaddc3'));rect(u,v,fw,fh,pat);
-   c.drawImage(pic,u+25,v+24,ww,hh);
-   rectline(u+25,v+24,ww,hh,'#32160075',1.75);
-   rect(u+25,v+24,ww,hh,ramp(u,v,-u,-v,'#fff9dc17','#ffd89900','#4d16020d'));
+   const ix=u+25*trim,iy=v+24*trim;
+   c.drawImage(pic,ix,iy,ww,hh);
+   rectline(ix,iy,ww,hh,'#32160075',1.75*trim);
+   rect(ix,iy,ww,hh,ramp(u,v,-u,-v,'#fff9dc17','#ffd89900','#4d16020d'));
    for(let s of [-1,1])for(let d of [-1,1]){
-    c.save();c.scale(s,d);c.translate(fw*.5,fh*.5);
+    c.save();c.scale(s,d);c.translate(fw*.5,fh*.5);c.scale(trim,trim);
     c.beginPath();c.moveTo(12,12);c.lineTo(-66,12);c.lineTo(12,-66);c.closePath();
     c.shadowColor='#150e0966';c.shadowBlur=4;c.shadowOffsetY=3;c.fillStyle=ramp(-49,-16,6,12,'#8b6137','#ffe4a2','#b07638','#f6d7a1');c.fill();c.shadowColor='transparent';
     stroke([-48,8,8,-48],'#705132',1.6);stroke([-37,8,8,-37],'#79542bb0',1);c.restore()
    }
-   if(k%3!==2)tape((k%2?-.115:.135)*fw,v+2,.071*sin(k*5.63)-.1,k%3);
+   if(k%3!==2)tape((k%2?-.115:.135)*fw,v+2*trim,.071*sin(k*5.63)-.1,k%3,trim);
    c.restore()
   }
   for(let i=0;i<15;i++)mounted(i);
@@ -320,18 +328,30 @@ const albumShot=(()=>{
   const j=Math.min(idx(times,t),14),next=Math.min(14,j+1);
   const from=pos[j],to=pos[next],length=flights[next];
   const q=j===14?0:clamp(1+(t-times[next])/length),u=easePos(q),run=sin(pi*u);
-  const p=smooth(times[j],times[j+1]-length,t),v=1-smooth(.055,.827,t);
-  const fly=smooth(9.758,10.24,t);
-  const wide=(w/h>1.28);
-  const baseZoom=Math.min(h,w*1.109)*.001;
-  const drift=smooth(0,1.08,t)*15;
-  let scale=mix(sizes[j],sizes[next],u)*(1-(length>.27?.123:.032)*run)*(1+.011*sin(t*4));
-  const lock=Math.min(1,img(j).width/img(j).height*1.086);
-  scale*=Math.max(.87,1+(1-lock)*.12);
-  const z=baseZoom*scale*(1+1.45*Math.pow(v,2.65))*(1+fly*.63);
-  const x=mix(from[0],to[0],u)+21*sin(2*t-.5)+run*(to[1]-from[1])*.11+v*34;
-  const y=mix(from[1],to[1],u)-run*(to[0]-from[0])*(length>.26?.087:.018)+14*cos(1.6*t)+v*81-fly*52;
+  const v=1-smooth(.055,.827,t),fly=smooth(9.758,10.24,t);
+  const baseZoom=Math.min(h,w*1.109)*.001,example=album===examples;
+  const swing=1-(length>.27?.123:.032)*run,breath=1+.011*sin(t*4);
+  const dx=21*sin(2*t-.5)+v*(example?34:7);
+  const dy=14*cos(1.6*t)+v*(example?81:12)-fly*52;
+  const x=mix(from[0],to[0],u)+dx+run*(to[1]-from[1])*.11;
+  const y=mix(from[1],to[1],u)+dy-run*(to[0]-from[0])*(length>.26?.087:.018);
   const a=mix(roll[j],roll[next],u)+.016*sin(t*1.9)+run*.026*(to[0]>from[0]?1:-1)+v*.027+fly*.053;
+  const ca=cos(a),sa=sin(a),skew=.018*ca-.975*sa,rise=.018*sa+.975*ca;
+  function zoom(i){
+   const pic=img(i),lock=Math.min(1,pic.width/pic.height*1.086);
+   const normal=baseZoom*sizes[i]*breath*(1+(1-lock)*.12);
+   if(example)return normal*(1+1.45*Math.pow(v,2.65));
+   // Fit the rotated mount, not just the unrotated image. Include drift and
+   // paper corners, but leave the deliberate page-to-page flight untouched.
+   const {fw,fh,trim}=mount(pic),rot=pos[i][2],cr=cos(rot),sr=sin(rot);
+   const X=fw*.5+12*trim,Y=fh*.5+15*trim;
+   const halfW=Math.abs(ca*cr+skew*sr)*X+Math.abs(skew*cr-ca*sr)*Y+Math.abs(ca*dx+skew*dy);
+   const halfH=Math.abs(sa*cr+rise*sr)*X+Math.abs(rise*cr-sa*sr)*Y+Math.abs(sa*dx+rise*dy);
+   const fit=Math.min(w*.47/halfW,h*.416/halfH);
+   const rest=Math.min(normal,fit*(i===0?.91:1));
+   return mix(rest,Math.min(fit,normal*1.52),v*v)
+  }
+  const z=mix(zoom(j),zoom(next),u)*swing*(1+fly*.63);
   return {x,y,a,z,q,j,run}
  }
  function light(x,y,r,g){
@@ -381,6 +401,6 @@ const albumShot=(()=>{
   c.fillStyle='#150b0842';c.fillRect(-W+13,-1502,W,H);
   c.drawImage(surface,-W,-1516,W,H);c.restore()
  }
- return {frame,ready,pose,edge};
+ return {frame,ready,pose,edge,mount};
 })();
 

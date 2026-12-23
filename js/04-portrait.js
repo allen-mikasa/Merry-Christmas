@@ -383,7 +383,7 @@ const driftPrints=(()=>{
   const f=Math.min(dpr,limit/Math.max(width,height));
   const X=Math.max(5,Math.round(width*f)),Y=Math.max(5,Math.round(height*f));
   const p=stockBySlot[i],id=identity(pic);
-  if(p&&p.id===id&&p.X===X&&p.Y===Y)return p;
+  if(p&&p.id===id&&p.X===X&&p.Y===Y&&p.width===width&&p.height===height&&p.albumDefault===(album===examples))return p;
   const b=Math.min(X,Y),rim=Math.max(1,b*.032),pad=Math.ceil(.101*b);
   const sheet=document.createElement('canvas');
   sheet.width=X+2*pad;sheet.height=Y+2*pad;
@@ -391,15 +391,72 @@ const driftPrints=(()=>{
   c.drawImage(valleyArt.shadow,0,0,sheet.width,sheet.height);
   c.translate(pad,pad);
   c.fillStyle=i%5?'#fff8e9':'#f1f6fb';c.fillRect(0,0,X,Y);
-  const iw=X-2*rim,ih=Y-2.57*rim,ar=iw/ih;
-  const cw=Math.min(pic.width,ar*pic.height),ch=cw/ar;
-  c.drawImage(pic,(pic.width-cw)*.5,(pic.height-ch)*.42,cw,ch,rim,rim,iw,ih);
+  if(album===examples){
+   // Original framing of the pre-rendered sample reel.
+   const iw=X-2*rim,ih=Y-2.57*rim,ar=iw/ih;
+   const cw=Math.min(pic.width,ar*pic.height),ch=cw/ar;
+   c.drawImage(pic,(pic.width-cw)*.5,(pic.height-ch)*.42,cw,ch,rim,rim,iw,ih)
+  }else{
+   // Frame and picture share logical units, even when the raster was rounded.
+   c.save();c.scale(X/width,Y/height);
+   const margin=Math.min(width,height)*.032;
+   drawPrintFit(c,pic,margin,margin,width-2*margin,height-2.57*margin,null);
+   c.restore()
+  }
   c.fillStyle='#071128';c.globalAlpha=Math.max(.015,.41*(1-z));c.fillRect(0,0,X,Y);
   c.globalAlpha=1;
-  return stockBySlot[i]={sheet,X,Y,pad,id}
+  return stockBySlot[i]={sheet,X,Y,pad,id,width,height,albumDefault:album===examples}
+ }
+ // Adapt the twelve back prints as a contact sheet. Try each row count and
+ // keep the arrangement with the least overflow on the tilted screen plane.
+ // Every row has its own height. No cutouts or gaps on the final downbeat.
+ function aspect(pic){
+  const a=pic.width/pic.height,r=.032;
+  // Invert the same margin used by stock(), measured on the shorter side.
+  const wide=a*(1-2.57*r)+2*r;
+  return wide>=1?wide:a/(1-2*r+2.57*r*a)
+ }
+ let backing;
+ function layout(){
+  if(backing&&backing.w===w&&backing.h===h&&backing.plan===plan&&backing.offset===photoOffset&&backing.albumID===identity(album))return backing.slots;
+  const W=w*ct-h*st,H=h*ct-w*st;
+  const ids=base.map(([x,y],i)=>({i,a:aspect(img(33+i)),order:w<h?3-x+(2-y)/3:y+x/4})).sort((a,b)=>a.order-b.order);
+  const total=ids.reduce((s,item)=>s+item.a,0);
+  let bestScore=Infinity,best;
+  for(let rows=1;rows<=12;rows++){
+   let n=0,height=0,spent=0;
+   const strips=[];
+   for(let j=0;j<rows;j++){
+    const start=n,goal=(j+1)*total/rows;
+    let sum=0;
+    do{sum+=ids[n].a;spent+=ids[n++].a}
+    while(n<12-(rows-1-j)&&(j===rows-1||spent+ids[n].a*.5<goal));
+    strips.push({start,end:n,H:W/sum});height+=W/sum
+   }
+   const score=Math.abs(Math.log(height/H));
+   if(score<bestScore){bestScore=score;best={strips,height}}
+  }
+  const scale=Math.max(1,H/best.height),slots=[];
+  let y=-best.height*scale/2;
+  for(const strip of best.strips){
+   const high=strip.H*scale;
+   let x=-W*scale/2;
+   for(let k=strip.start;k<strip.end;k++){
+    const {i,a}=ids[k],wide=high*a,u=x+wide/2,v=y+high/2;
+    slots[i]=[w*.5+ct*u-st*v,h*.5+st*u+ct*v,wide*1.065,high*1.065];x+=wide
+   }
+   y+=high
+  }
+  backing={w,h,albumID:identity(album),plan,offset:photoOffset,slots};return slots
  }
  function placement(i){
   const narrow=w<h,unit=Math.min(w,h);
+  if(album!==examples){
+   if(i<12)return layout()[i];
+   const [x,y,size]=(narrow?tall:wide)[i-12],a=aspect(img(33+i));
+   const long=size*unit*Math.min(1.28,Math.sqrt(.78*Math.max(a,1/a)));
+   return [x*w,y*h,long*Math.min(1,a),long*Math.min(1,1/a)]
+  }
   if(i>=12){
    const [x,y,size]=(narrow?tall:wide)[i-12];
    return [x*w,y*h,size*unit,size*unit*(i%3===0?.86:.731)]
@@ -413,14 +470,15 @@ const driftPrints=(()=>{
  // Once a print has landed and its glint has passed, flatten it onto the
  // stationary pile. Only the incoming prints and the gust cost live draws.
  const pile=document.createElement('canvas'),stack=pile.getContext('2d'),laid=[];
- let lastW=0,lastH=0,lastRatio=0,lastQuality=false;
+ let lastW=0,lastH=0,lastRatio=0,lastQuality=false,lastGrid;
  function draw(c,t){
   let count=0;
   if(t<29.973){
    while(count<timing.length&&t>=timing[count][0]+.114)count++;
-   if(w!==lastW||h!==lastH||dpr!==lastRatio||lastQuality!==(offline&&!fastExport)||
+   const grid=album===examples?null:layout();
+   if(grid!==lastGrid||w!==lastW||h!==lastH||dpr!==lastRatio||lastQuality!==(offline&&!fastExport)||
       count<laid.length||laid.some((id,i)=>identity(img(i+33))!==id)){
-    lastW=w;lastH=h;lastRatio=dpr;lastQuality=offline&&!fastExport;
+    lastGrid=grid;lastW=w;lastH=h;lastRatio=dpr;lastQuality=offline&&!fastExport;
     pile.width=screenCanvas.width;pile.height=screenCanvas.height;
     stack.setTransform(dpr,0,0,dpr,0,0);laid.length=0
    }

@@ -1,5 +1,16 @@
 // In each set the camera follows fixed, physical mounts. A lyric cue is an
 // arrival, not a trigger. Drum accents drive light and lens only.
+// Keep the original art direction for the bundled film. User prints use their
+// entire edited canvas, including very narrow portraits and wide panoramas.
+function mountedPrint(c,p,x,y,a,b,mat=null,zoom=1){
+ if(album!==examples)return drawPrintFit(c,p,x,y,a,b,mat);
+ const scale=Math.max(a/p.width,b/p.height)*zoom,sw=a/scale,sh=b/scale;
+ c.drawImage(p,(p.width-sw)*.5,(p.height-sh)*.5,sw,sh,x,y,a,b)
+}
+function printSize(pic,a,b){
+ const box=printFit(pic,a,b);
+ return [box.w,box.h]
+}
 const campusRide=(()=>{
  const {min,max,abs,exp}=Math;
  const cuts=[55.269,56.47,57.972,59.13,59.495,59.789,61.137,62.334,63.58,64.57,64.817,66.394,67.328,68.644,68.906,69.252,69.629,71.538,72.166,72.813,73.262,73.876,75.782,76.109,76.428,77.021];
@@ -30,14 +41,6 @@ const campusRide=(()=>{
  function grad(c,x,y,u,v,...colors){
   const g=c.createLinearGradient(x,y,u,v);
   colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));return g
- }
- function cover(c,p,x,y,a,b,zoom=1){
-  const scale=max(a/p.width,b/p.height)*zoom,sw=a/scale,sh=b/scale;
-  c.drawImage(p,(p.width-sw)*.5,(p.height-sh)*.5,sw,sh,x,y,a,b)
- }
- function fit(pic,a,b){
-  const k=clamp(pic.width/pic.height,.44,2.72),width=min(a,b*k);
-  return [width,width/k]
  }
 const art={};
  function surface(a,b){
@@ -116,7 +119,9 @@ const art={};
  function dimensions(j,p){
   const m=mounts[j],fixed=m[5]==='jar'||m[5]==='brass'||m[5]==='class'||m[5]==='sign';
   const s=mountScale(j),a=m[2]*s,b=m[3]*s;
-  return fixed?[a,b]:fit(p,a,b)
+  // The bicycle basket sits in front of the photograph, below y=379.
+  const height=album!==examples&&m[5]==='basket'?min(104,b):b;
+  return fixed&&album===examples?[a,b]:printSize(p,a,height)
  }
  // The same transform applies to the whole plate and all six mounts.
  const drums=[55.693,57.292,58.25,59.848,60.156,60.666,60.99,61.305,62.40,63.352,64.948,65.906,67.504,68.46,70.055,71.008,72.607,73.565,75.164,76.124,77.718];
@@ -195,8 +200,9 @@ const art={};
   if(type==='jar'){
    // Narrow labels follow the glass jars. A pair of paper bands crosses
    // each curved shoulder, with the hanging tab coming down from the lid.
-   paint(c,'#741b1d',-a*.60,-b*.386,a*1.2,b*.805);
-   for(let s of [-1,1])line(c,'#ecd08a',.62,-a*.60,s*b*.32,a*.60,s*b*.32);
+   const strap=A*mountScale(j);
+   paint(c,'#741b1d',-strap*.60,-b*.386,strap*1.2,b*.805);
+   for(let s of [-1,1])line(c,'#ecd08a',.62,-strap*.60,s*b*.32,strap*.60,s*b*.32);
    paint(c,'#fae6bf',x0-r*.55,y0-r*.43,dw+r*1.1,dh+r)
   }
   if(glass||plaque){
@@ -218,12 +224,9 @@ const art={};
    paint(c,'#fff1d4',x0,y0,dw,dh);
    paint(c,'#fffbea',x0,y0,dw,.17*r)
   }
-  // Portrait uploads retain their uncropped composition inside fixed boards.
-  const ratio=p.width*b/(p.height*a);
-  if(ratio>1.42||ratio<.76){
-   const [fw,fh]=fit(p,a,b);
-   paint(c,'#271812',-a*.5,-b*.5,a,b);c.drawImage(p,-fw*.5,-fh*.5,fw,fh)
-  }else cover(c,p,-a*.5,-b*.5,a,b);
+  // The plaque and its label resize together, while the mounting point
+  // stays on the same pole, hook or jar.
+  mountedPrint(c,p,-a*.5,-b*.5,a,b);
   paint(c,'#33170b54',-a*.5,-b*.5,a,r*.132);
   if(type==='line')clip(c,0,y0,-.058);
   if(type==='tape'){
@@ -345,14 +348,6 @@ const encoreReel=(()=>{
   const g=c.createLinearGradient(x,y,u,v);
   colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));return g
  }
- function cover(c,p,x,y,a,b,zoom=1){
-  const scale=max(a/p.width,b/p.height)*zoom,sw=a/scale,sh=b/scale;
-  c.drawImage(p,(p.width-sw)*.5,(p.height-sh)*.5,sw,sh,x,y,a,b)
- }
- function fit(pic,a,b){
-  const k=clamp(pic.width/pic.height,.44,2.72),width=min(a,b*k);
-  return [width,width/k]
- }
  // The shadow and three translucent edge glints have no blur/filter passes.
  function print(c,p,x,y,a,b,angle=0,shade=1,chrome=false){
   const s=min(a,b),r=s*(chrome?.039:.045);
@@ -365,7 +360,7 @@ const encoreReel=(()=>{
    paint(c,'#fae7bb',l+r*.25,k+r*.25,A-.5*r,B-.62*r);
    paint(c,'#2b1b10',l+r*.66,k+r*.66,A-1.32*r,B-1.63*r)
   }
-  cover(c,p,-a*.5,-b*.5,a,b);
+  mountedPrint(c,p,-a*.5,-b*.5,a,b);
   paint(c,'#4d1c0d47',-a*.5,-b*.5,a,max(.53,r*.12));
   paint(c,'#fffee6ce',l,k,A,r*.14);
   if(shade<.998)paint(c,'rgba(13,9,12,'+(1-shade)+')',l,k,A,B);
@@ -433,7 +428,7 @@ const encoreReel=(()=>{
    paint(c,'#0c000887',L-s*.029,-b+s*.03,a+s*.058,2*b);
    paint(c,tone,L-s*.027,-b,a+s*.054,2*b);
    c.save();c.scale(sign,1);
-   cover(c,img(filmFirst+(index+j*5+5)%15),-a*.473,-b*.754,a*.946,b*1.508);
+   mountedPrint(c,img(filmFirst+(index+j*5+5)%15),-a*.473,-b*.754,a*.946,b*1.508,'#42302a');
    c.restore();
    for(let r of [-1,1])for(let q=0;q<11;q++){
     const x=L+(q+.5)*a/11;
@@ -457,22 +452,31 @@ const encoreReel=(()=>{
  const notes=[[329,285,322,215,-.062],[844,305,379,253,.045],[1310,304,356,240,-.026],
               [1746,304,354,237,.025],[2183,304,353,241,-.029],[2648,304,406,277,0]];
  function postcard(c,k,t){
-  const [x,y,a,b,tilt]=notes[k],pic=img(mailFirst+k);
+  const [x,y,A,B,tilt]=notes[k],pic=img(mailFirst+k);
+  const [a,b]=album===examples?[A,B]:printSize(pic,A,B);
+  const accent=album===examples?1:min(1,a/242,b/162);
   c.save();c.translate(x,y);c.rotate(tilt);
   if(k===0){
    c.drawImage(plates.desk0,-276,-157,552,406);
    c.translate(0,-.5);
   }
-  paint(c,'#16070555',-a*.55+4,-b*.57+9,a*1.1,b*1.21);
-  paint(c,grad(c,-a*.5,0,a*.48,b,'#fff2d7','#fff8e8','#f0dbb5'),-a*.55,-b*.57,a*1.1,b*1.21);
-  cover(c,pic,-a*.5,-b*.5,a,b,1.007);
+  const rx=album===examples?a*.05:min(a,b)*.07,ry=album===examples?b*.07:rx;
+  paint(c,'#16070555',-a*.5-rx+4,-b*.5-ry+9,a+rx*2,b+ry*3);
+  paint(c,grad(c,-a*.5,0,a*.48,b,'#fff2d7','#fff8e8','#f0dbb5'),-a*.5-rx,-b*.5-ry,a+rx*2,b+ry*3);
+  // Ease the mat into the LCD backing before the camera takes over.
+  if(album!==examples&&k===notes.length-1&&t>49.76){
+   const lcd=printFit(pic,510,348),unit=a/lcd.w;
+   c.save();c.globalAlpha=step(49.76,50.038,t);
+   paint(c,'#212329',-255*unit,-174*unit,510*unit,348*unit);c.restore()
+  }
+  mountedPrint(c,pic,-a*.5,-b*.5,a,b,null,1.007);
   c.strokeStyle='#80543366';c.lineWidth=.8;c.strokeRect(-a*.5,-b*.5,a,b);
   if(k===1||k===4){
    for(const d of [-1,1]){
-    c.save();c.translate(a*.48*d,-b*.486);c.rotate(d*.68);paint(c,'#dbb27acb',-52,-12,104,24);c.restore()
+    c.save();c.translate(a*.48*d,-b*.486);c.rotate(d*.68);c.scale(accent,accent);paint(c,'#dbb27acb',-52,-12,104,24);c.restore()
    }
   }else{
-   c.save();if(k===notes.length-1)c.globalAlpha=1-step(49.711,49.958,t);c.translate(a*.4,b*.364);c.rotate(-.31);
+   c.save();if(k===notes.length-1)c.globalAlpha=1-step(49.711,49.958,t);c.translate(a*.4,b*.364);c.rotate(-.31);c.scale(accent,accent);
    c.strokeStyle='#863220ac';c.lineWidth=1.69;
    for(const r of [27,30]){c.beginPath();c.arc(0,0,r,0,TAU);c.stroke()}
    c.font='italic 14px Georgia';c.fillStyle='#893323ce';c.textAlign='center';c.fillText('14 · II',0,4);
@@ -495,7 +499,11 @@ const encoreReel=(()=>{
   const distance=mix(a[2],b[2],u);
   const steady=min(w*.748,h*.833)/distance*(.9+.1*first)*(1-.079*travel);
   const z0=max(steady,w/1370,h/1460)*(1+.062*smooth(written[3],written[4]+.115,t));
-  const match=max(w/508,h/346)*1.045*510/notes[last][2]*(1.013+.014*sin(50.038*4.9))/1.007;
+  // Match the final card to the exact image area inside the LCD, not its frame.
+  const endPic=img(parkFirst);
+  const match=max(w/508,h/346)*1.045*(album===examples?
+   510/notes[last][2]*(1.013+.014*sin(50.038*4.9))/1.007:
+   printFit(endPic,510,348).w/printFit(endPic,notes[last][2],notes[last][3]).w);
   const z=z0*(match/z0)**fly;
   const cx=w*.5,cy=h*(.471+.029*fly);
   c.save();c.translate(cx,cy);c.scale(z,z);c.translate(-x,-y);
@@ -544,7 +552,7 @@ const encoreReel=(()=>{
   const hit=exp(-dt*21);
   c.save();c.beginPath();c.roundRect(x,y,a,b,9);c.clip();
   const pic=img(parkFirst+frame);
-  cover(c,pic,x,y,a,b,1.013+.048*hit+.014*sin(t*4.9)+.004*smooth(50.04,50.9,t));
+  mountedPrint(c,pic,x,y,a,b,'#212329',1.013+.048*hit+.014*sin(t*4.9)+.004*smooth(50.04,50.9,t));
   const show=step(50.215,50.545,t)*(1-step(53.91,54.22,t));
   c.globalAlpha=show;
   // Focusing brackets breathe when the shutter resets.
@@ -575,7 +583,7 @@ const encoreReel=(()=>{
   c.transform(z*(1-.137*sin(pi*flight)),.093*z*arc,-.072*z*arc,z,0,0);
   paint(c,'#1a070832',-a*.49,-b*.49,a*1.01,b*1.023);
   paint(c,grad(c,-a/2,0,a*.45,b*.5,'#e2dac5','#fffdf7','#faf1e1'),-a*.5,-b*.5,a,b);
-  cover(c,img(parkFirst+5),-a*.452,-b*.45,a*.904,b*.737);
+  mountedPrint(c,img(parkFirst+5),-a*.452,-b*.45,a*.904,b*.737);
   const develop=step(53.93,54.54,t);
   if(develop<1){c.globalAlpha=.84*(1-develop);paint(c,'#817560',-a*.452,-b*.45,a*.904,b*.737);c.globalAlpha=1}
   c.font='italic 25px Georgia,serif';c.textAlign='center';c.fillStyle='#634d38';c.fillText('December',0,b*.423);
@@ -636,11 +644,11 @@ const encoreReel=(()=>{
    c.translate(0,131);c.lineJoin='round';c.lineWidth=2.5;
    c.beginPath();c.moveTo(0,36);c.bezierCurveTo(-90,-18,-20,-60,0,-18);c.bezierCurveTo(27,-65,79,-17,0,36);c.stroke();c.restore()
   }else if(page===1){
-   const p=img(0),[a,b]=fit(p,479,516);
+   const p=img(0),[a,b]=printSize(p,479,516);
    print(c,p,x,y-16,a,b,-.048);
    c.fillStyle='#edce90';c.textAlign='center';c.font='italic 24px Georgia,serif';c.fillText('December   ·   01',x,y+max(222,b*.55+36))
   }else for(let n=0;n<4;n++){
-   const i=1+((page-2)*4+n)%max(album.length-1,1),p=img(i),[a,b]=fit(p,228,259);
+   const i=1+((page-2)*4+n)%max(album.length-1,1),p=img(i),[a,b]=printSize(p,228,259);
    print(c,p,x+(n%2?133:-133),y+(n<2?-152:152),a,b,.06*sin(n*3.4+page))
   }
   leavesCache.set(page,leaf);return leaf
@@ -733,7 +741,7 @@ const encoreReel=(()=>{
     const x=xx+R*cos(turn),y=yy+R*sin(turn);
     const size=mix(197*L.z,U*(.54+.94*rand(k+38)),(1-q)**3.15);
     if(x<-size||x>w+size||y<-size||y>h+size)continue;
-    const [A,B]=fit(p,size,.80*size),r=L.roll+arc*(rand(k+19)-.5)*1.91;
+    const [A,B]=printSize(p,size,.80*size),r=L.roll+arc*(rand(k+19)-.5)*1.91;
     c.save();c.globalAlpha=1-smooth(.902,1,q);
     print(c,p,x,y,A,B,r);c.restore()
    }

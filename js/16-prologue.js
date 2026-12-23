@@ -21,6 +21,13 @@ function prologue(t){prologue.render(t)}
  // The bicycle rack also appears in the opening verse. Begin with its roof
  // and bikes in view, then move to the first peg without a roll.
  const bikePaper=()=>mix(.682,1,smooth(.55,1.047,w/h));
+ // Size each print about its actual peg, with room for the tilt and the paper lip.
+ function pegPrint(i,k,base){
+  const size=pivots[i][3]*Math.min(1,w*.70/(226*base))*(k===1?bikePaper():1);
+  const pic=img(i);
+  const box=printFit(pic,size,album===examples?size*1.09:Math.min(size*1.09,Math.max(30,.77*h/base-25)));
+  return {...box,size}
+ }
  function position(t){
   const i=idx(cuts,t),j=Math.min(i+1,7),k=i<2?0:i<4?1:2;
   const holdEnd=i===7?end:cuts[j];
@@ -29,12 +36,14 @@ function prologue(t){prologue.render(t)}
   const f=smooth(cuts[i],holdEnd-rail[j],t);
   const a=pivots[i],b=(i===1||i===3||i===7)?a:pivots[j];
   const wide=w/h>1.2,side=wide?((i&1)?-1:1):0;
-  const fx=mix(a[0],b[0],u),fy=mix(a[1],b[1],u)+mix(a[3],b[3],u)*.423;
+  const fx=mix(a[0],b[0],u);
   const beat=bell(t,cues[i][2][cues[i][1]],.083);
   const cutExit=b===a?u:0;
   const pivot=side*(b===a?1:1-2*u);
   const W=Math.min(h*(k===2?.756:.61),w*.70);
   const scale0=Math.max(w/1184,h/595,W/222);
+  const center=(card,index)=>album===examples?card[3]*.423:pegPrint(index,k,scale0).h*.5+12;
+  const fy=mix(a[1]+center(a,i),b[1]+center(b,b===a?i:j),u);
   const z=scale0*(1.08+(i%2?1:-1)*.058*(f-.5)*(1-u)+.043*beat-.135*run+.388*cutExit+.47*(1-smooth(0,.734,t)));
   const arrive=i===2?smooth(2.702,3.482,t):1;
   const angle=k===1?.003*sin(2.5*t)*arrive:-mix(a[2],b[2],u)*.55+.019*sin(2.91*t)+.039*run*(i%2?1:-1)-.071*cutExit;
@@ -56,9 +65,8 @@ function prologue(t){prologue.render(t)}
   c.restore()
  }
  function hanging(t,k,p){
-  const [x,y,angle,width]=pivots[k],art=img(k),c=C;
-  const m=Math.min(1,w*.70/(226*p.base));
-  const size=width*m*(p.k===1?bikePaper():1),ww=Math.min(size,size*art.width/art.height*1.09),hh=ww*art.height/art.width;
+  const [x,y,angle]=pivots[k],art=img(k),c=C;
+  const {w:ww,h:hh,size}=pegPrint(k,p.k,p.base);
   const left=-ww*.5-7,bottom=hh+25;
   const breeze=(.019*sin(3.87*t+9*k)+.011*sin(7.8*t+k*3))*(p.k===2?.58:1);
   const sign=(k&1)?-1:1;

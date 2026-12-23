@@ -323,7 +323,7 @@ function onTwigs(x,y,H,t,yaw,tilt,offset=0,title=false,pull=null,peek=-1,omit=-1
   const xx=x+H*.373*q*sin(a)/(1-.109*q*z);
   const yy=y+H*(q+.373*q*z*(.126+.89*tilt));
   const art=img(seq),r=art.width/art.height,wide=H*(.126+s.row*.012)*mix(.83,1.095,open)*(.76+.24*z)*Math.min(1,r*1.11);
-  const tall=.928*wide/r+wide*.124,angle=.148*sin(57*k+1.45)+.019*sin(t*.57+k);
+  const tall=wide*paperHeight(r),angle=.148*sin(57*k+1.45)+.019*sin(t*.57+k);
   out.push({x:xx,y:yy,b:wide,h:tall,rot:angle,art,i:seq,z,front,open})
  }
  out.sort((a,b)=>a.z-b.z);
@@ -389,7 +389,7 @@ const explore=(()=>{
   fall(t,false);
   const pin=treePin(x,y,H,t,n()-ix),ar=img(ix).width/img(ix).height;
   if(pin.visibility>.005){
-   const b=H*.163*Math.min(1,ar),B=b*(.928/ar+.124),rot=-.112+.028*sin(t*.87);
+   const b=H*.163*Math.min(1,ar),B=b*paperHeight(ar),rot=-.112+.028*sin(t*.87);
    const X=pin.x,Y=pin.y+H*tilt*.17*cos(yaw-pinOrigin);
    if(omit!==ix){
     glow(C,gold,X,Y,b*1.18,.48*pin.visibility);
@@ -468,7 +468,7 @@ const explore=(()=>{
   if(!dirty&&!closing&&!auto&&t>phase+.55&&previousPose?.done)return;
   dirty=false;
   const art=img(view),r=art.width/art.height;
-  function width(r){return Math.min(w*.887,Math.max(62,h-185)/(.928/r+.124),h*1.32)}
+  function width(r){return Math.min(w*.887,Math.max(62,h-185)/paperHeight(r),h*Math.max(1.32,.78*r))}
   const full={x:w*.5,y:h*.477,b:width(r),rot:0,z:1,veil:1};
   const start=closing?releaseFrom:slideFrom?full:opened,end=closing?landing:full;
   const f=closing?smooth(0,.605,t-closing):slideFrom?1:smooth(0,.49,t-phase);
@@ -490,11 +490,11 @@ const explore=(()=>{
   const visible=smooth(-.075,.31,z);
   paper(art,pose.x,pose.y,pose.b,pose.rot,u*mix(1,visible*(.85+.15*landing.open),nest),nest<.5,.76+.24*z);
   if(nest>.001&&landing.open<1){
-   const B=b*(.928/r+.124);C.save();C.translate(x,y);C.rotate(angle);
+   const B=b*paperHeight(r);C.save();C.translate(x,y);C.rotate(angle);
    C.globalAlpha=visible*nest*(1-landing.open);
    firCrown.cover(C,b,B,-B*.17+landing.open*B*.215);C.restore()
   }
-  if(auto){C.fillStyle='#f8ce84';C.fillRect(x-b*.48,y+b*(.928/r+.124)*.5-3,b*.96*clamp(1-(due-t)/3),2)}
+  if(auto){C.fillStyle='#f8ce84';C.fillRect(x-b*.48,y+b*paperHeight(r)*.5-3,b*.96*clamp(1-(due-t)/3),2)}
  }
  function setZoom(z,x,y){
   const {x:cx,y:top,H}=camera(),cy=top+H/2;
@@ -626,25 +626,26 @@ function treeTitle(now,elapsed){
  fall(now,false);c.restore();
 
  const pic=img(0),ar=pic.width/pic.height;
- const bw=H*.163*Math.min(1,ar),ww=Math.min(862,680*ar),hh=ww/ar,p=albumShot.pose(0);
+ const bw=H*.163*Math.min(1,ar),p=albumShot.pose(0);
+ const {ww,hh,fw,trim}=albumShot.mount(pic),rim=bw*paperBorder(ar);
  const u=smooth(.043,.922,f),sz=Math.pow(move,2.23);
- const startScale=bw*.928/ww;
+ const startScale=(bw-2*rim)/ww;
  const xx=mix(px,w*.5,u)-.055*w*sin(pi*u),yy=mix(py,h*(phone?.455:.449),u)-H*.115*sin(pi*u);
  const angle=mix(mix(-.112+.028*sin(now*.87),.044*sin(now*.87+.41)-.04,pick),p.a,move)+sin(pi*u)*.084;
  const z=mix(startScale,p.z,sz),lock=smooth(.2,.69,f);
  const show=mix(visibility,1,smooth(.012,.207,f));
- glow(c,gold,xx,yy,(ww+50)*z*1.2,(.48+.28*camera)*(1-sz)*show);
+ glow(c,gold,xx,yy,fw*z*1.2,(.48+.28*camera)*(1-sz)*show);
  c.save();c.globalAlpha=show;c.translate(xx,yy);c.rotate(angle);
  c.transform(z*(1-.112*sin(pi*move)*(1-lock)),0,z*.018*lock,z*(1-.025*lock),0,0);
  c.translate((908-p.x)*sz,(624-p.y)*sz);c.rotate(-.058*lock);
- const paperX=mix(ww*.0388,25,move),paperY=mix(ww*.0669,32,move);
+ const paperX=mix(rim/startScale,25*trim,move),paperY=mix(1.725*rim/startScale,32*trim,move);
  if(offline&&!fastExport){c.shadowColor='#01091093';c.shadowBlur=16;c.shadowOffsetY=7}
  c.fillStyle='#fff1d5';
  c.fillRect(-ww*.5-paperX,-hh*.5-paperY,ww+paperX*2,hh+paperY*2);
- c.shadowColor='transparent';c.drawImage(pic,-ww*.5,-hh*.5-mix(ww*.028,8,move),ww,hh);
+ c.shadowColor='transparent';c.drawImage(pic,-ww*.5,-hh*.5-mix(.725*rim/startScale,8*trim,move),ww,hh);
  c.restore();
  star(c,xx+bw*.463,yy-bw*.42/ar,H*.02,now,(1-camera)*.8*show);
- if(show>.36&&!offline&&!started&&!goingHome)deck.pin({i:0,x:xx,y:yy,b:bw,h:bw*(.928/ar+.124),rot:angle});
+ if(show>.36&&!offline&&!started&&!goingHome)deck.pin({i:0,x:xx,y:yy,b:bw,h:bw*paperHeight(ar),rot:angle});
  fall(now,true);
  // The creek match frame is stationary until the first syllable.
  if(tail<=.001)treeTitle.match=null;

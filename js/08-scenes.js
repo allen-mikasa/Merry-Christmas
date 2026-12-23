@@ -85,11 +85,13 @@ const albumMarks=(()=>{
   c.save();c.translate(w*.5,h*(phone?.455:.449));c.rotate(p.a);
   c.transform(p.z,0,p.z*.018,p.z*.975,0,0);c.translate(-p.x,-p.y);
   const edge=22*(1-smooth(.62,1.04,w/h));
+  const {fw,fh}=albumShot.mount(img(1));
+  const insetX=(912-fw)*.5,insetY=(709-fh)*.5;
   for(let i=0;i<blooms.length;i++){
    const [x,y,S]=blooms[i],v=smooth(1.12+i*.096,1.55+i*.095,t);
    if(v<.01)continue;
    const radius=v*S*1.15*76/60;
-   c.save();c.translate(x+(x<1800?edge:0),y);c.rotate(i*7.3+.27*t);
+   c.save();c.translate(x+(x<1800?edge+insetX:-insetX),y+(x<1800?-insetY:insetY));c.rotate(i*7.3+.27*t);
    c.drawImage(flowers[i%2],-radius,-radius,radius*2,radius*2);c.restore()
   }
   c.restore()
@@ -161,7 +163,7 @@ const sceneSet=(()=>{
   c.drawImage(pic,-b/2,-m/2,b,m);c.restore()
  }
  function pic(i,x,y,b,r=0,hMax=b*.91,alpha=1){
-  const z=img(i);paper(z,x,y,Math.min(b,hMax*z.width/z.height),r,alpha,true)
+  const z=img(i);paper(z,x,y,Math.min(b,hMax/paperHeight(z.width/z.height)),r,alpha,true)
  }
  const wx=2060,wy=1645,R=865;
  function pt(i){
@@ -184,9 +186,11 @@ const sceneSet=(()=>{
  }
  function cam(t){
   const a=albumShot.pose(4.36),narrow=w/h<1.07,unit=Math.min(h,w*1.109);
-  const view=(narrow?[951,-117,1940,.038]:[1085,-106,1255,.067]);
+  // Include the rightmost corner of the letter print on narrow screens.
+  const letter=img(7),reach=Math.min(760,716/paperHeight(letter.width/letter.height));
+  const view=narrow?[1080,-117,1830+.54*reach,.038]:[1085,-106,Math.max(1255,(670+reach*.5)*2.4*unit/w),.067];
   const keys=[
-   [4.36,a.x-7264,a.y-1516,unit/a.z,a.a],[5.05,...view],[5.76,view[0]+38,-118,view[2]*.928,.034],[6.04,narrow?1581:1247,-98,narrow?1070:1170,.043],
+   [4.36,a.x-7264,a.y-1516,unit/a.z,a.a],[5.05,...view],[5.76,view[0]+38,-118,view[2]*.928,.034],[6.04,narrow?1615:mix(1615,1247,smooth(1.12,1.65,w/h)),-98,narrow?1070:1170,.043],
    [6.35,2496,-82,1040,-.069],[6.71,2495,-110,988,-.04],
    [7.226,wx,wy+66,2600,.032],[7.317,wx-14,wy+60,2560,.03],...wheelFrames,
    [9.405,...pt(14),483,.02],[9.832,wx,wy+80,3270,-.083],[10.81,wx,wy+80,4100,-.14],
@@ -526,9 +530,14 @@ function makeFlightSky(k){
   for(let i=9;i<21;i++){
    const [x,y]=pt(i),z=img(i);
    c.save();c.translate(x-wx+1400,y-wy+1110);c.strokeStyle='#463e38';c.lineWidth=4;
-   c.beginPath();c.moveTo(-120,-90);c.lineTo(0,-175);c.lineTo(120,-90);c.stroke();
-   c.save();c.rotate(sin(i*29)*.057+.011*sin(19.12+i));
-   const fw=Math.min(337,260*z.width/z.height),pad=fw*.036,iw=fw-2*pad,ih=iw*z.height/z.width,fh=ih+pad*3.45;
+   const ratio=z.width/z.height,fhScale=paperHeight(ratio);
+   const fw=Math.min(337,284/fhScale),pad=fw*paperBorder(ratio),iw=fw-2*pad,ih=iw/ratio,fh=fw*fhScale;
+   // The wires end just inside the tilted paper, including on panoramas.
+   const a=sin(i*29)*.057+.011*sin(19.12+i),wireX=fw*.355,wireY=-fh*.425;
+   c.lineWidth=Math.min(4,fw*.045);
+   c.beginPath();c.moveTo(-wireX*cos(a)-wireY*sin(a),wireY*cos(a)-wireX*sin(a));
+   c.lineTo(0,-175);c.lineTo(wireX*cos(a)-wireY*sin(a),wireY*cos(a)+wireX*sin(a));c.stroke();
+   c.save();c.rotate(a);
    c.fillStyle='#fff1d5';c.shadowColor='#01091092';c.shadowBlur=18;c.shadowOffsetY=9;c.fillRect(-fw*.5,-fh*.5,fw,fh);c.shadowColor='transparent';
    c.drawImage(z,-iw*.5,-fh*.5+pad,iw,ih);c.restore();
    c.fillStyle='#992722';c.beginPath();c.arc(0,-155,10,0,TAU);c.fill();
@@ -810,27 +819,28 @@ function makeFlightSky(k){
    const v=smooth(10.41,11.834,t);
    const roll=Math.atan2(sw*cos(a),-sin(a))*.375+.041*sin(t*5.4+j*19);
    const w1=r*(slim?.396:.434)*(.79+.217*q+.152*bell(S.a-theta,.271,.164))*(j<2?1-.347*into:1);
-   const openW=Math.min(w1,.92*w1*ratio);
-   const hang=(openW*(.928/ratio+.124))*.537;
+   const height=paperHeight(ratio),openW=Math.min(w1,.98*w1/height);
+   const hang=openW*height*.537;
    const x=tackX+sin(roll)*hang+.057*r*cos(a);
    const y=tackY-cos(roll)*hang-r*(.021+.032*sin(pi*q));
    const s=j===2?-1:1;
    const b=j<2?0:into;
    const destX=cx+r*(s*.502*cos(rot)-.065*sin(rot)),destY=cy+r*(s*.502*sin(rot)+.065*cos(rot));
    const xx=mix(x,destX,b)-r*.235*sin(pi*b),yy=mix(y,destY,b)+sin(pi*b)*r*(j===2?.24:-.155);
-   const finalW=Math.min(r*(.668+.091*k),.654*r*ratio);
+   const finalW=Math.min(r*(.668+.091*k),.69*r/height);
    const z=mix(openW,finalW,b)*(.13+.87*q),angle=mix(roll,rot-s*.087+.017*sin(t*3+s),b)+(1-q)*(j%2?.413:-.382);
-   const ht=z*(.928/ratio+.124),opacity=q*fade;
+   const ht=z*height,opacity=q*fade;
    c.save();c.translate(xx,yy);c.rotate(angle);
    paper(p,0,0,z,0,opacity,true);
    if(b<1){
     c.save();c.globalAlpha=(1-b)*opacity;c.fillStyle='#af302a';c.beginPath();
-    c.arc(0,ht*.454,z*.026,0,TAU);c.fill();
-    c.beginPath();c.arc(-.006*z,ht*.45,z*.012,0,TAU);c.fillStyle='#ffdf9e';c.fill();
+    c.arc(0,ht*.5-z*paperBorder(ratio)*1.22,z*paperBorder(ratio)*.72,0,TAU);c.fill();
+    c.beginPath();c.arc(-.006*z,ht*.5-z*paperBorder(ratio)*1.36,z*paperBorder(ratio)*.33,0,TAU);c.fillStyle='#ffdf9e';c.fill();
     c.restore()
    }
    if(b>0){
     c.save();c.translate(z*s*.29,-ht*.5);c.rotate(s*.109);
+    c.scale(1,Math.min(1,height*2.3));
     c.globalAlpha=b;c.fillStyle='#9b2d2bde';c.fillRect(-z*.123,-z*.027,z*.246,z*.056);
     for(let i=-3;i<=3;i++){c.strokeStyle='#fae5b7';c.lineWidth=.006*z;c.beginPath();c.moveTo(z*(.03*i-.018),.026*z);c.lineTo(.03*i*z,-.027*z);c.stroke()}
     c.restore()
@@ -953,21 +963,25 @@ const avenue=(()=>{
    }
   }
   g.save();g.beginPath();g.rect(x,y,W,H);g.clip();
-  // Preserve the framing of narrow portraits instead of trimming faces.
-  const fit=Math.abs(Math.log(ar*H/W))<.276;
-  const k=(fit?Math.max:Math.min)(W/image.width,H/image.height);
-  const dw=k*image.width,dh=k*image.height;
-  if(!fit){
-   rect(x,y,W,H,'#141512');
-   const soft=document.createElement('canvas');soft.width=16;soft.height=14;
-   soft.getContext('2d').drawImage(image,0,0,16,14);
-   g.globalAlpha=.29;g.drawImage(soft,x-5,y-5,W+10,H+10);g.globalAlpha=1
-  }
-  g.drawImage(image,x+(W-dw)*.5,y+(H-dh)*.5,dw,dh);
+  // Fixtures stay fixed in the street. Inset a fitted brass carrier and keep
+  // every edge of the print inside its opening, even for nearly matching ratios.
+  const lip=Math.min(W,H)*.017;
+  const fit=printFit(image,W-lip*2,H-lip*2);
+  const px=x+(W-fit.w)*.5,py=y+(H-fit.h)*.5;
+  const tone=i%2===0&&i>0?['#0b181e','#19383a','#0c1721']:['#170f10','#402723','#1e1515'];
+  metal(x,y,W,H,tone);
+  const line=Math.min(W,H)*.004;
+  g.strokeStyle='#e0b77960';g.lineWidth=line;
+  g.strokeRect(x+lip*.6,y+lip*.6,W-lip*1.2,H-lip*1.2);
+  const rim=Math.min(lip*.79,fit.w*.14,fit.h*.14);
+  metal(px-rim,py-rim,fit.w+2*rim,fit.h+2*rim,['#bd9c70','#795738','#e9cb8b','#825e36']);
+  g.drawImage(image,px,py,fit.w,fit.h);
+  // Attach lighting and focus accents to the actual photo, not the sign.
+  x=px;y=py;W=fit.w;H=fit.h;
   const shine=g.createLinearGradient(x,y,x+.7*W,y+H);
   shine.addColorStop(0,'#ffdaa525');shine.addColorStop(.37,'#e6d1a610');shine.addColorStop(.38,'#fafafa01');shine.addColorStop(1,'#34577720');
   rect(x,y,W,H,shine);
-  g.strokeStyle='#10090082';g.lineWidth=W*.021;g.strokeRect(x,y,W,H);g.restore();
+  g.restore();
   // Preserve the exact silhouette for the shadow, including the wheels.
   const mask=document.createElement('canvas');mask.width=Math.round(36*box.width/box.height);mask.height=36;
   const m=mask.getContext('2d');m.drawImage(box,0,0,mask.width,mask.height);
@@ -991,7 +1005,8 @@ const avenue=(()=>{
    const [x,b,size,framing]=places[k],dir=k%2?1:-1;
    const u=clamp((t-cues[k])/(cues[k+1]-cues[k]));
    const breadth=[.973,.510,.974,.885,.496][k]*size;
-   const span=Math.max(framing,breadth/(aspect*(k===1||k===4?.63:.76)))*(1.076-.172*u);
+   const print=prints.get(k);
+   const span=Math.max(framing,breadth/(aspect*(k===1||k===4?.63:.76)),size*print.H/print.box.height/.645)*(1.076-.172*u);
    const screenX=dir*(portrait?.035:.175)+dir*(.5-u)*.059;
    const screenY=[.433,.385,.437,.397,.411][k]-(portrait?.029:0);
    const centre=b-size*[.478,.744,.478,.589,.527][k];
@@ -1119,7 +1134,8 @@ const avenue=(()=>{
    }
    c.restore();
    if(cam.index===i){
-    const dx=X-cam.x+width*((x+W*.5)/box.width-.5),dy=top+S*(y+H*.5)/box.height-cam.y;
+    const cx=width*((x+W*.5)/box.width-.5);
+    const dx=X-cam.x+cx,dy=top+S*(y+H*.5)/box.height+cx*lean-cam.y;
     cityRide.focus={id:i+19,x:w*.5+cam.z*(dx*cos(cam.bank)-dy*sin(cam.bank)),
      y:h*.5+cam.z*(dx*sin(cam.bank)+dy*cos(cam.bank)),w:width*W*cam.z/box.width,h:S*H*cam.z/box.height,side:s}
    }
@@ -1167,7 +1183,7 @@ function cityRide(t){avenue.render(t)}
    if(move===0)continue;
    const back=smooth(times[k+1]-.19,times[k+1]+.165,t);
    const back2=smooth(times[k+2]-.16,times[k+2]+.085,t);
-   const sign=k===26?0:left*(phone?.35:1);
+   const sign=k===26?0:left*mix(.35,1,smooth(1.04,1.36,w/h));
    const x=w*.5+unit*(sign*(.164+1.29*(1-move))+left*back*.377);
    const y=h*.436+unit*((k===26?-1.1:0)*(1-move)+back*.071+.019*sin(t*1.3+k));
    const angle=sign*.068+left*(.24*(1-move)+back*.177)+.023*cos(t*1.7);
@@ -1182,7 +1198,7 @@ function cityRide(t){avenue.render(t)}
  }
  function coffee(t){
   const c=C,unit=Math.min(h,w*1.07);
-  const [x,y,span,r]=step(t,[[25.36,phone?512:338,0,1220,.049],[25.85,phone?568:396,-25,1130,.036],[26.14,1212,99,903,-.098],[26.395,1212,89,913,-.076],[26.65,2128,56,998,.062],[26.92,2128,57,888,.023],[27.18,2448,802,808,-.022],[27.46,2450,806,833,-.061],[27.74,2500,806,361,-.044]]);
+  const [x,y,span,r]=step(t,[[25.36,w/h<1.32?561:338,0,1220,.049],[25.85,w/h<1.32?580:396,-25,1130,.036],[26.14,1212,99,903,-.098],[26.395,1212,89,913,-.076],[26.65,2128,56,998,.062],[26.92,2128,57,888,.023],[27.18,2448,802,808,-.022],[27.46,2450,806,833,-.061],[27.74,2500,806,361,-.044]]);
   const z=unit/span;
   c.save();c.translate(w*.5,h*.449);c.rotate(r);c.scale(z,z);c.translate(-x,-y);
   woodBase();prop(art[1],-152,-46,691,.15);pic(29,586,-84,862,-.111,735);
